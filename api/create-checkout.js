@@ -84,7 +84,7 @@ export default async function handler(req, res) {
           merchant_code: MERCHANT_CODE,
           description: `Commande MDL - ${cart.map(i => `${i.qty}x ${i.name}`).join(', ')}`,
           hosted_checkout: { enabled: true },
-          redirect_url: `https://refreshment-nu.vercel.app/success.html?ref=${checkout_reference}`
+          redirect_url: `https://cafete.honore-romane.fr/success.html?ref=${checkout_reference}`
         })
       });
 
