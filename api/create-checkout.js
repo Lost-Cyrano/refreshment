@@ -1,5 +1,6 @@
+import crypto from 'crypto';
+
 export default async function handler(req, res) {
-  // Gestion CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -8,6 +9,32 @@ export default async function handler(req, res) {
 
   const SUMUP_API_KEY = process.env.SUMUP_API_KEY;
   const MERCHANT_CODE = process.env.SUMUP_MERCHANT_CODE || 'M5G3DRT7';
+  const SECRET_KEY = process.env.MDL_SECRET_KEY; // Clé de chiffrement stockée sur Vercel
+
+  // --- NOUVEL ENDPOINT : CHIFFREMENT DES DONNÉES DU QR CODE ---
+  if (req.method === 'POST' && req.url.includes('/api/encrypt-ticket')) {
+    const { orderData } = req.body;
+    if (!orderData) return res.status(400).json({ error: 'Données manquantes' });
+    if (!SECRET_KEY) return res.status(500).json({ error: 'Clé de chiffrement non configurée' });
+
+    try {
+      const jsonString = JSON.stringify(orderData);
+      
+      // Chiffrement AES-256-GCM
+      const iv = crypto.randomBytes(12);
+      const cipher = crypto.createCipheriv('aes-256-gcm', Buffer.from(SECRET_KEY, 'utf8'), iv);
+      let encrypted = cipher.update(jsonString, 'utf8', 'base64');
+      encrypted += cipher.final('base64');
+      const authTag = cipher.getAuthTag().toString('base64');
+
+      // Format final : IV + Tag + Données (tout en Base64 pour le QR Code)
+      const combined = `${iv.toString('base64')}.${authTag}.${encrypted}`;
+      
+      return res.status(200).json({ encryptedData: combined });
+    } catch (error) {
+      return res.status(500).json({ error: 'Erreur de chiffrement', details: error.message });
+    }
+  }
 
   // --- VÉRIFICATION DU PAIEMENT (GET) ---
   if (req.method === 'GET') {
@@ -19,22 +46,15 @@ export default async function handler(req, res) {
         headers: { 'Authorization': `Bearer ${SUMUP_API_KEY}` }
       });
       const data = await response.json();
-      
-      // On renvoie uniquement le statut et les infos utiles
-      return res.status(200).json({ 
-        status: data.status, 
-        amount: data.amount,
-        checkout_reference: data.checkout_reference 
-      });
+      return res.status(200).json({ status: data.status, amount: data.amount });
     } catch (error) {
       return res.status(500).json({ error: 'Erreur vérification SumUp', details: error.message });
     }
   }
 
   // --- CRÉATION DU PAIEMENT (POST) ---
-  if (req.method === 'POST') {
+  if (req.method === 'POST' && !req.url.includes('/api/encrypt-ticket')) {
     const { amount, cart, checkout_reference } = req.body;
-    
     if (!amount || amount <= 0) return res.status(400).json({ error: 'Montant invalide' });
 
     try {
@@ -49,23 +69,15 @@ export default async function handler(req, res) {
           amount: Number(amount),
           currency: 'EUR',
           merchant_code: MERCHANT_CODE,
-          description: 'Boutique Buvette MDL',
-          hosted_checkout: { enabled: true },
-          // AJOUT DU PANIER ICI (description détaillée pour SumUp)
-          // Note: L'API SumUp Hosted Checkout ne permet pas d'afficher un panier ligne par ligne sur la page hébergée.
-          // On enrichit la description pour que le client voie ce qu'il paie.
           description: `Commande MDL - ${cart.map(i => `${i.qty}x ${i.name}`).join(', ')}`,
+          hosted_checkout: { enabled: true },
           redirect_url: `https://lost-cyrano.github.io/success.html?ref=${checkout_reference}`
         })
       });
 
       const data = await response.json();
-      
       if (data.hosted_checkout_url) {
-        return res.status(200).json({ 
-          url: data.hosted_checkout_url, 
-          id: data.id // On renvoie l'ID pour la vérification
-        });
+        return res.status(200).json({ url: data.hosted_checkout_url, id: data.id });
       }
       return res.status(500).json({ error: 'Pas d\'URL de checkout', details: data });
     } catch (err) {
