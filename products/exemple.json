@@ -1,0 +1,21 @@
+{
+  "orderNumber": "MDL-EXEMPLE-2027",
+  "items": [
+    {
+      "name": "Pain au chocolat",
+      "quantity": 2
+    },
+    {
+      "name": "Coca-Cola",
+      "quantity": 1
+    },
+    {
+      "name": "Sandwich Jambon-Beurre",
+      "quantity": 1
+    }
+  ],
+  "total": "5.50",
+  "user": "MAIRE Anael (Test)",
+  "timestamp": "2027-01-01T12:00:00.000Z",
+  "status": "PAID"
+}
