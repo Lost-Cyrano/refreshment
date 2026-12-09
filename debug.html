@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Debug Paiement — Buvette MDL</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #1f2937; color: #f9fafb; padding: 20px; }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { color: #3b82f6; margin-bottom: 20px; }
+    .test-box { background: #374151; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #6b7280; }
+    .test-box.success { border-left-color: #22c55e; }
+    .test-box.error { border-left-color: #ef4444; }
+    .test-box.info { border-left-color: #3b82f6; }
+    .test-title { font-weight: bold; margin-bottom: 8px; font-size: 1.1rem; }
+    .test-result { font-family: monospace; font-size: 0.9rem; white-space: pre-wrap; word-break: break-all; }
+    .btn { background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 10px; width: 100%; }
+    .btn:hover { background: #2563eb; }
+    .btn-danger { background: #ef4444; }
+    .hidden { display: none; }
+    .loading { color: #f59e0b; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🔍 Debug de l'API Paiement</h1>
+  <p>Cette page teste chaque étape séparément pour trouver le problème.</p>
+  
+  <div id="results"></div>
+  
+  <button class="btn" onclick="runTests()" id="run-btn">Relancer tous les tests</button>
+</div>
+
+<script>
+  const API_BASE = "https://refreshment-nu.vercel.app"; // URL à tester
+  const resultsDiv = document.getElementById('results');
+  const runBtn = document.getElementById('run-btn');
+
+  function log(title, message, type = 'info') {
+    const box = document.createElement('div');
+    box.className = `test-box ${type}`;
+    box.innerHTML = `<div class="test-title">${title}</div><div class="test-result">${message}</div>`;
+    resultsDiv.appendChild(box);
+    console.log(`[${type.toUpperCase()}] ${title}: ${message}`);
+  }
+
+  function clearLogs() {
+    resultsDiv.innerHTML = '';
+  }
+
+  async function runTests() {
+    clearLogs();
+    runBtn.disabled = true;
+    runBtn.textContent = "Tests en cours...";
+    
+    // TEST 1 : Vérification de l'URL de base
+    log("1. URL de base configurée", API_BASE, "info");
+
+    // TEST 2 : Test de l'endpoint GET (Vérification paiement)
+    log("2. Test de l'endpoint GET (vérification)", "En cours...", "loading");
+    try {
+      const res = await fetch(`${API_BASE}/api/create-checkout?checkout_id=test-debug`, {
+        method: 'GET',
+        mode: 'cors',
+        cache: 'no-cache'
+      });
+      
+      // On lit la réponse en texte brut pour voir ce que le serveur renvoie
+      const text = await res.text();
+      log("   - Statut HTTP", `${res.status} ${res.statusText}`, res.ok ? "success" : "error");
+      log("   - Contenu de la réponse", text.substring(0, 300) + (text.length > 300 ? "..." : ""), res.ok ? "success" : "error");
+      
+      // Vérification que c'est bien du JSON et non une page HTML
+      try {
+        const json = JSON.parse(text);
+        log("   - Format JSON valide", "Oui", "success");
+      } catch (e) {
+        log("   - Format JSON invalide", "Le serveur a renvoyé du HTML ou du texte, pas du JSON. C'est probablement une page d'erreur Vercel ou GitHub.", "error");
+      }
+      
+    } catch (err) {
+      log("   - ÉCHEC", `NetworkError: ${err.message}\n\nCela signifie que le navigateur ne peut pas joindre l'URL. Causes possibles :\n- L'URL est totalement inaccessible (vérifiez dans votre navigateur : ${API_BASE})\n- Problème DNS\n- Blocage CORS (mais cela donnerait un autre message)`, "error");
+    }
+
+    // TEST 3 : Test de l'endpoint POST (Création de checkout)
+    log("3. Test de l'endpoint POST (création de paiement)", "En cours...", "loading");
+    try {
+      const res = await fetch(`${API_BASE}/api/create-checkout`, {
+        method: 'POST',
+        mode: 'cors',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ amount: 1.00, cart: [{name: "Test", qty: 1}], checkout_reference: "TEST-DEBUG" })
+      });
+      
+      const text = await res.text();
+      log("   - Statut HTTP", `${res.status} ${res.statusText}`, res.ok ? "success" : "error");
+      log("   - Contenu de la réponse", text.substring(0, 300) + (text.length > 300 ? "..." : ""), res.ok ? "success" : "error");
+      
+    } catch (err) {
+      log("   - ÉCHEC", `NetworkError: ${err.message}`, "error");
+    }
+
+    // TEST 4 : Test de l'endpoint POST (Chiffrement)
+    log("4. Test de l'endpoint POST (chiffrement du ticket)", "En cours...", "loading");
+    try {
+      const res = await fetch(`${API_BASE}/api/encrypt-ticket`, {
+        method: 'POST',
+        mode: 'cors',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ orderData: { test: "debug" } })
+      });
+      
+      const text = await res.text();
+      log("   - Statut HTTP", `${res.status} ${res.statusText}`, res.ok ? "success" : "error");
+      log("   - Contenu de la réponse", text.substring(0, 300) + (text.length > 300 ? "..." : ""), res.ok ? "success" : "error");
+      
+    } catch (err) {
+      log("   - ÉCHEC", `NetworkError: ${err.message}`, "error");
+    }
+
+    // TEST 5 : Test d'une requête externe (pour vérifier que le réseau fonctionne)
+    log("5. Test réseau (requête vers une API publique)", "En cours...", "loading");
+    try {
+      const res = await fetch('https://api.github.com/zen');
+      const text = await res.text();
+      log("   - Résultat", `Succès : ${text}`, "success");
+      log("   - Conclusion", "Le réseau de votre navigateur fonctionne.", "success");
+    } catch (err) {
+      log("   - ÉCHEC", `Le réseau de votre navigateur est bloqué : ${err.message}`, "error");
+    }
+
+    // TEST 6 : Vérification de l'origine (CORS)
+    log("6. Origine de la page actuelle", window.location.origin, "info");
+    log("   - Note", "Le serveur Vercel doit autoriser cette origine dans ses en-têtes CORS. Si l'origine n'est pas autorisée, vous verrez une erreur CORS dans la console (F12).", "info");
+
+    runBtn.disabled = false;
+    runBtn.textContent = "Relancer tous les tests";
+  }
+
+  // Lancer automatiquement au chargement
+  window.addEventListener('DOMContentLoaded', runTests);
+</script>
+</body>
+</html>
