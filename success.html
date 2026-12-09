@@ -13,7 +13,6 @@
     .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #3b82f6; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 20px auto; }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     .btn { padding: 12px 24px; border-radius: 8px; border: none; cursor: pointer; font-size: 1rem; margin: 10px; width: 100%; max-width: 300px; font-weight: 600; }
-    .btn-primary { background: #3b82f6; color: white; }
     .btn-success { background: #22c55e; color: white; }
     .btn-warning { background: #f59e0b; color: white; display: none; }
     .btn:hover { opacity: 0.9; }
@@ -33,6 +32,7 @@
 </div>
 
 <script>
+  // ⚠️ URL DE VOTRE PROJET VERCEL (SANS SLASH À LA FIN)
   const API_BASE = "https://refreshment-gdc146zmo-lost-cyranos-projects.vercel.app";
   
   const titleEl = document.getElementById('title');
@@ -46,9 +46,6 @@
   const orderRef = localStorage.getItem('current_order_ref') || 'MDL-UNKNOWN';
   const totalPaid = localStorage.getItem('current_order_total') || '0.00';
 
-  // ============================================================
-  // 1. VÉRIFICATION DU PAIEMENT
-  // ============================================================
   async function verifyPayment() {
     const urlParams = new URLSearchParams(window.location.search);
     const checkoutId = localStorage.getItem('sumup_checkout_id') || urlParams.get('checkout_id');
@@ -72,12 +69,8 @@
     }
   }
 
-  // ============================================================
-  // 2. GÉNÉRATION DU PDF (Appel au backend pour chiffrer)
-  // ============================================================
   async function generatePDF() {
     try {
-      // Préparer les données JSON
       const orderData = {
         orderNumber: orderRef,
         items: cartData.map(item => ({ name: item.name, quantity: item.qty })),
@@ -85,7 +78,6 @@
         timestamp: new Date().toISOString()
       };
 
-      // Demander le chiffrement au backend sécurisé
       const encryptRes = await fetch(`${API_BASE}/api/encrypt-ticket`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -97,7 +89,6 @@
 
       const encryptedString = encryptData.encryptedData;
 
-      // Générer le QR Code avec la chaîne chiffrée
       const qrDataUrl = await QRCode.toDataURL(encryptedString, {
         width: 400,
         margin: 2,
@@ -105,7 +96,6 @@
         version: 40
       });
 
-      // Créer le PDF
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF('p', 'mm', 'a4');
       
@@ -141,9 +131,6 @@
     }
   }
 
-  // ============================================================
-  // 3. GESTION DE L'INTERFACE
-  // ============================================================
   function showSuccess(msg) {
     loadingEl.style.display = 'none';
     titleEl.textContent = "✅ Paiement Réussi";
