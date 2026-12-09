@@ -2,50 +2,188 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Paiement - Buvette MDL</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Paiement — Buvette MDL</title>
+  
+  <!-- Bibliothèques pour QR Code et PDF -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  
   <style>
-    body { font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; background: #f9fafb; color: #1f2937; padding: 20px; }
-    .card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; max-width: 500px; width: 100%; }
-    h1 { color: #22c55e; margin-bottom: 20px; }
-    .status { margin: 20px 0; font-size: 1.1rem; }
-    .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #3b82f6; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 20px auto; }
-    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    .btn { padding: 12px 24px; border-radius: 8px; border: none; cursor: pointer; font-size: 1rem; margin: 10px; width: 100%; max-width: 300px; font-weight: 600; }
-    .btn-success { background: #22c55e; color: white; }
-    .btn-warning { background: #f59e0b; color: white; display: none; }
-    .btn:hover { opacity: 0.9; }
-    .hidden { display: none; }
+    :root {
+      --primary: #3b82f6;
+      --primary-dark: #1d4ed8;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --gray: #6b7280;
+      --light: #f9fafb;
+      --dark: #1f2937;
+      --card-bg: #fffbeb;
+      --card-border: #fde047;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1);
+      --font: system-ui, -apple-system, sans-serif;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font);
+      background: var(--light);
+      color: var(--dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+               max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    }
+    
+    .card {
+      background: white;
+      padding: clamp(1.5rem, 4vw, 2.5rem);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      max-width: 500px;
+      width: 100%;
+      margin: auto 0;
+    }
+    
+    .status-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+      display: inline-block;
+      line-height: 1;
+    }
+    
+    h1 {
+      font-size: clamp(1.4rem, 2vw + 1rem, 1.8rem);
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+    
+    .status-text {
+      font-size: clamp(0.95rem, 1.2vw + 0.5rem, 1.1rem);
+      color: var(--gray);
+      margin-bottom: 2rem;
+      line-height: 1.5;
+    }
+    
+    .status-text.error { color: var(--danger); }
+    .status-text.success { color: var(--success); }
+    
+    .spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid var(--primary);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 1.5rem;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    
+    .btn {
+      padding: 14px 24px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 700;
+      width: 100%;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    
+    .btn:active { transform: scale(0.98); }
+    
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+    .btn-success:hover:not(:disabled) { background: #16a34a; }
+    
+    .btn-warning {
+      background: var(--warning);
+      color: white;
+    }
+    .btn-warning:hover:not(:disabled) { background: #d97706; }
+    
+    .btn-outline {
+      background: transparent;
+      color: var(--gray);
+      border: 1px solid var(--gray);
+      font-weight: 500;
+      font-size: 0.9rem;
+      padding: 10px;
+      margin-top: 1rem;
+    }
+    .btn-outline:hover { background: var(--light); color: var(--dark); }
+    
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
 <div class="card">
-  <h1 id="title">Vérification...</h1>
-  <div id="loading" class="spinner"></div>
-  <div id="status-message" class="status"></div>
-  <div id="actions" class="hidden">
-    <button id="download-btn" class="btn btn-success">📥 Télécharger le bon de retrait (PDF)</button>
-    <button id="bypass-btn" class="btn btn-warning">⚠️ Simuler un paiement réussi (Mode Test)</button>
+  <div id="loading-state">
+    <div class="spinner"></div>
+    <h1>Vérification en cours...</h1>
+    <p class="status-text">Veuillez patienter pendant que nous vérifions votre paiement auprès de SumUp.</p>
+  </div>
+  
+  <div id="result-state" class="hidden">
+    <div class="status-icon" id="status-icon">✅</div>
+    <h1 id="title">Paiement Réussi</h1>
+    <p class="status-text success" id="status-message"></p>
+    
+    <div class="actions">
+      <button id="download-btn" class="btn btn-success">📥 Télécharger le bon de retrait (PDF)</button>
+      <button id="test-btn" class="btn btn-warning">🧪 Télécharger le ticket de test (JSON)</button>
+    </div>
+    
+    <a href="/" class="btn btn-outline">← Retour à la boutique</a>
   </div>
 </div>
 
 <script>
-  // ⚠️ URL DE VOTRE PROJET VERCEL (SANS SLASH À LA FIN)
-  const API_BASE = "https://refreshment-gdc146zmo-lost-cyranos-projects.vercel.app";
+  // Configuration de l'URL de votre API (Vercel)
+  const API_BASE = "https://refreshment-nu.vercel.app";
   
+  const loadingState = document.getElementById('loading-state');
+  const resultState = document.getElementById('result-state');
   const titleEl = document.getElementById('title');
-  const loadingEl = document.getElementById('loading');
+  const statusIcon = document.getElementById('status-icon');
   const statusEl = document.getElementById('status-message');
-  const actionsEl = document.getElementById('actions');
   const downloadBtn = document.getElementById('download-btn');
-  const bypassBtn = document.getElementById('bypass-btn');
+  const testBtn = document.getElementById('test-btn');
 
+  // Récupération des données de la commande depuis le localStorage
   const cartData = JSON.parse(localStorage.getItem('current_order_cart') || '[]');
   const orderRef = localStorage.getItem('current_order_ref') || 'MDL-UNKNOWN';
   const totalPaid = localStorage.getItem('current_order_total') || '0.00';
 
+  // ============================================================
+  // 1. VÉRIFICATION DU PAIEMENT
+  // ============================================================
   async function verifyPayment() {
     const urlParams = new URLSearchParams(window.location.search);
     const checkoutId = localStorage.getItem('sumup_checkout_id') || urlParams.get('checkout_id');
@@ -60,16 +198,20 @@
       const data = await res.json();
 
       if (data.status === 'PAID') {
-        showSuccess("Paiement confirmé !");
+        showSuccess("Paiement confirmé ! Votre commande est validée.");
       } else {
-        showError(`Le paiement n'est pas validé (Statut: ${data.status}).`);
+        showError(`Le paiement n'est pas validé (Statut : ${data.status}).`);
       }
     } catch (err) {
-      showError("Erreur lors de la vérification. Utilisez le bouton de secours.");
+      console.error(err);
+      showError("Erreur lors de la vérification. Utilisez le bouton de test si vous avez payé.");
     }
   }
 
-  async function generatePDF() {
+  // ============================================================
+  // 2. TÉLÉCHARGEMENT DU PDF RÉEL (CHIFFRÉ)
+  // ============================================================
+  async function downloadRealPDF() {
     try {
       const orderData = {
         orderNumber: orderRef,
@@ -78,6 +220,7 @@
         timestamp: new Date().toISOString()
       };
 
+      // Demander le chiffrement au backend sécurisé (Vercel)
       const encryptRes = await fetch(`${API_BASE}/api/encrypt-ticket`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -89,6 +232,7 @@
 
       const encryptedString = encryptData.encryptedData;
 
+      // Générer le QR Code
       const qrDataUrl = await QRCode.toDataURL(encryptedString, {
         width: 400,
         margin: 2,
@@ -96,6 +240,7 @@
         version: 40
       });
 
+      // Créer le PDF
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF('p', 'mm', 'a4');
       
@@ -131,39 +276,61 @@
     }
   }
 
+  // ============================================================
+  // 3. TÉLÉCHARGEMENT DU FICHIER JSON D'EXEMPLE (MODE TEST)
+  // ============================================================
+  function downloadTestJSON() {
+    // On crée un lien vers le fichier stocké dans /products/exemple.json
+    const link = document.createElement('a');
+    link.href = './products/exemple.json';
+    link.download = 'ticket-exemple.json';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  // ============================================================
+  // 4. GESTION DE L'INTERFACE
+  // ============================================================
   function showSuccess(msg) {
-    loadingEl.style.display = 'none';
-    titleEl.textContent = "✅ Paiement Réussi";
+    loadingState.classList.add('hidden');
+    resultState.classList.remove('hidden');
+    
+    statusIcon.textContent = "✅";
+    titleEl.textContent = "Paiement Réussi";
+    titleEl.style.color = "var(--success)";
     statusEl.textContent = msg;
-    statusEl.style.color = "#22c55e";
-    actionsEl.classList.remove('hidden');
-    downloadBtn.style.display = 'block';
-    bypassBtn.style.display = 'none';
+    statusEl.className = "status-text success";
+    
+    // Afficher le bouton PDF réel
+    downloadBtn.classList.remove('hidden');
+    downloadBtn.onclick = downloadRealPDF;
+    
+    // Cacher le bouton de test (puisque le vrai paiement a fonctionné)
+    testBtn.classList.add('hidden');
   }
 
   function showError(msg) {
-    loadingEl.style.display = 'none';
-    titleEl.textContent = "⚠️ Attention";
+    loadingState.classList.add('hidden');
+    resultState.classList.remove('hidden');
+    
+    statusIcon.textContent = "⚠️";
+    titleEl.textContent = "Attention";
+    titleEl.style.color = "var(--danger)";
     statusEl.textContent = msg;
-    statusEl.style.color = "#ef4444";
-    actionsEl.classList.remove('hidden');
-    downloadBtn.style.display = 'none';
-    bypassBtn.style.display = 'block';
+    statusEl.className = "status-text error";
+    
+    // Cacher le bouton PDF réel, afficher le bouton de test
+    downloadBtn.classList.add('hidden');
+    testBtn.classList.remove('hidden');
+    testBtn.textContent = "🧪 Télécharger le ticket de test (JSON)";
+    testBtn.onclick = downloadTestJSON;
   }
 
-  function bypassVerification() {
-    showSuccess("Paiement simulé avec succès (Mode Test).");
-    downloadBtn.style.display = 'block';
-    bypassBtn.style.display = 'none';
-  }
-
-  downloadBtn.addEventListener('click', generatePDF);
-  bypassBtn.addEventListener('click', bypassVerification);
-
+  // Lancement
   window.addEventListener('DOMContentLoaded', () => {
     if (cartData.length === 0) {
       showError("Aucune donnée de commande trouvée. Le panier est vide.");
-      bypassBtn.style.display = 'block';
     } else {
       verifyPayment();
     }
