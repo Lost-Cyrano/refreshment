@@ -6,15 +6,8 @@
 <title>Boutique en ligne Buvette MDL</title>
 <style>
   :root {
-    --primary: #3b82f6;
-    --primary-dark: #1d4ed8;
-    --danger: #ef4444;
-    --success: #22c55e;
-    --gray: #6b7280;
-    --light: #f9fafb;
-    --dark: #1f2937;
-    --card-bg: #fffbeb;
-    --card-border: #fde047;
+    --primary: #3b82f6; --primary-dark: #1d4ed8; --danger: #ef4444; --success: #22c55e;
+    --gray: #6b7280; --light: #f9fafb; --dark: #1f2937; --card-bg: #fffbeb; --card-border: #fde047;
     --shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -30,33 +23,26 @@
     background: var(--primary); color: #fff;
     padding: 8px 16px; display: flex;
     justify-content: space-between; align-items: center;
-    flex-shrink: 0; box-shadow: var(--shadow); gap: 10px;
-    min-height: 48px;
+    flex-shrink: 0; box-shadow: var(--shadow); gap: 10px; min-height: 48px;
   }
   header h1 {
-    font-size: clamp(0.9rem, 1.8vw, 1.2rem);
-    flex: 1; text-align: center;
-    margin: 0 8px; white-space: nowrap;
-    overflow: hidden; text-overflow: ellipsis;
+    font-size: clamp(0.9rem, 1.8vw, 1.2rem); flex: 1; text-align: center;
+    margin: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .btn-back {
     background: rgba(255,255,255,0.15); border: none; color: #fff;
-    padding: 6px 12px; border-radius: 6px;
-    font-size: clamp(0.7rem, 1.2vw, 0.9rem);
+    padding: 6px 12px; border-radius: 6px; font-size: clamp(0.7rem, 1.2vw, 0.9rem);
     cursor: pointer; white-space: nowrap; text-decoration: none;
     display: flex; align-items: center;
   }
   .header-auth-section { display: flex; align-items: center; justify-content: flex-end; flex: 1; }
   
-  /* Le bouton de connexion */
   .header-auth-btn {
     background: #fffbeb; color: var(--dark); border: none;
     padding: 6px 12px; border-radius: 6px; font-weight: 600;
-    font-size: clamp(0.7rem, 1.2vw, 0.9rem);
-    cursor: pointer; white-space: nowrap;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    width: 100%; max-width: 200px; text-align: center;
-    text-decoration: none;
+    font-size: clamp(0.7rem, 1.2vw, 0.9rem); cursor: pointer; white-space: nowrap;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1); width: 100%; max-width: 200px;
+    text-align: center; text-decoration: none;
   }
   .header-auth-btn.logged-in { background: var(--success); color: #fff; }
   
@@ -154,7 +140,7 @@
     <a href="https://account.honore-romane.fr/account/" class="btn-back">← Menu</a>
     <h1>Boutique Buvette MDL</h1>
     <div class="header-auth-section">
-      <a href="/login.html?redirect=https://lost-cyrano.github.io/success.html" id="header-auth-btn" class="header-auth-btn">Chargement...</a>
+      <a href="#" id="header-auth-btn" class="header-auth-btn" onclick="handleAuthClick(event)">Chargement...</a>
     </div>
   </header>
   
@@ -186,7 +172,7 @@
         </div>
         
         <div class="total-row">
-          <div class="total-label">Prix Total TTC (TVA 1,75% incluse) :</div>
+          <div class="total-label">Prix Total (Frais SumUp 1.75% inclus) :</div>
           <div class="grand-total" id="grand-total">0,00 €</div>
           <div class="vat-note" id="vat-note"></div>
         </div>
@@ -204,12 +190,10 @@
 </div>
 
 <script type="module">
-  // 1. IMPORTS FIREBASE
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
   import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
   import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
 
-  // 2. CONFIGURATION FIREBASE
   const firebaseConfig = {
     apiKey: "AIzaSyBulM5-30n3SoH7zT7nxDBvB42Pu4c3qSs",
     authDomain: "mdl-et-cvl-2027.firebaseapp.com",
@@ -223,11 +207,11 @@
   const auth = getAuth(app);
   const db = getFirestore(app);
 
-  // 3. VARIABLES GLOBALES
-  const VAT_RATE = 1.0175, MDL_DISCOUNT = 0.20;
+  const SUMUP_FEE_RATE = 1.0175; // Frais SumUp 1.75%
+  const MDL_DISCOUNT = 0.20;
   let inventory = [];
   let cart = [];
-  let mdlAccount = null; // Stocke { name, discount }
+  let mdlAccount = null;
 
   const productsGrid = document.getElementById("products-grid");
   const cartContainer = document.getElementById("cart-items-container");
@@ -244,52 +228,83 @@
 
   const API_BASE = "https://refreshment-nu.vercel.app";
 
-  // 4. GESTION DE LA CONNEXION FIREBASE
+  // ============================================================
+  // GESTION DU CLIC SUR LE BOUTON CONNEXION (Sauvegarde du panier)
+  // ============================================================
+  window.handleAuthClick = function(e) {
+    if (mdlAccount) {
+      e.preventDefault(); // Déjà connecté, on ne fait rien
+      return;
+    }
+    // Sauvegarde du panier avant redirection
+    localStorage.setItem('saved_cart_for_login', JSON.stringify(cart));
+    window.location.href = "login.html?redirect=" + encodeURIComponent(window.location.href);
+  };
+
+  // ============================================================
+  // RESTAURATION DU PANIER APRÈS LOGIN
+  // ============================================================
+  function restoreCartFromStorage() {
+    const saved = localStorage.getItem('saved_cart_for_login');
+    if (saved) {
+      try {
+        const savedCart = JSON.parse(saved);
+        // On ne garde que les produits qui existent toujours dans l'inventaire
+        cart = savedCart.filter(item => inventory.some(p => p.id === item.id)).map(item => {
+          const prod = inventory.find(p => p.id === item.id);
+          // Vérification du stock
+          const qty = Math.min(item.qty, prod.stock);
+          return { id: item.id, name: prod.name, price: prod.price, qty: qty };
+        }).filter(item => item.qty > 0);
+        
+        localStorage.removeItem('saved_cart_for_login'); // Nettoyage
+        renderCart();
+        updateTotal();
+      } catch (e) {
+        console.error("Erreur restauration panier", e);
+      }
+    }
+  }
+
+  // ============================================================
+  // GESTION DE LA CONNEXION FIREBASE
+  // ============================================================
   onAuthStateChanged(auth, async (user) => {
     if (user) {
       try {
         const snap = await getDoc(doc(db, 'users', user.uid));
         if (snap.exists() && snap.data().status === 'active') {
-          // L'utilisateur est actif, on récupère son nom
           const name = snap.data().name || "Adhérent MDL";
           mdlAccount = { name: name, discount: MDL_DISCOUNT };
           
-          // Mise à jour de l'interface
           headerAuthBtn.textContent = `${name} (-20%)`;
           headerAuthBtn.classList.add('logged-in');
-          headerAuthBtn.href = "#"; // Désactive le lien
           
           cardOwner.textContent = name;
           cardInfo.textContent = `Réduction de ${(MDL_DISCOUNT * 100)}% appliquée`;
           activeCard.style.display = "block";
-          
           updateTotal();
         } else {
-          // Compte inactif
           await signOut(auth);
         }
       } catch (err) {
         console.error("Erreur de lecture du profil :", err);
       }
     } else {
-      // Non connecté
       mdlAccount = null;
       headerAuthBtn.textContent = "Se connecter";
       headerAuthBtn.classList.remove('logged-in');
-      headerAuthBtn.href = "/login.html?redirect=" + encodeURIComponent(window.location.href);
       activeCard.style.display = "none";
       updateTotal();
     }
   });
 
-  // Déconnexion
   logoutBtn.addEventListener("click", async (e) => {
     e.preventDefault();
     await signOut(auth);
     window.location.reload();
   });
 
-  // 5. GESTION DES ONGLETS
   window.switchTab = function(tabName) {
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.mobile-nav button').forEach(b => b.classList.remove('active'));
@@ -297,7 +312,9 @@
     document.getElementById('nav-' + tabName).classList.add('active');
   };
 
-  // 6. CHARGEMENT DES PRODUITS
+  // ============================================================
+  // CHARGEMENT DES PRODUITS (SANS RECHARGER LES IMAGES)
+  // ============================================================
   async function initApp() {
     const loaded = await loadProductsFromJSON();
     if (!loaded) {
@@ -305,6 +322,7 @@
       return;
     }
     loadProducts();
+    restoreCartFromStorage(); // Restaure le panier après le login
     updateTotal();
     searchInput.addEventListener("input", e => loadProducts(e.target.value));
   }
@@ -314,8 +332,9 @@
       const res = await fetch("./products/list.json");
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      inventory = data.map((item, index) => ({
-        id: String(index),
+      // Utilisation du firebase-link comme ID unique
+      inventory = data.map((item) => ({
+        id: String(item['firebase-link']), 
         name: item.name,
         price: parseFloat(item.price),
         image: item.image,
@@ -341,7 +360,7 @@
         <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.style.display='none'">
         <div class="product-info">
           <div class="product-name">${p.name}</div>
-          <div class="product-price">${p.price.toFixed(2)} € HT</div>
+          <div class="product-price">${p.price.toFixed(2)} €</div>
           <div class="product-stock">${p.stock} restant</div>
         </div>
       `;
@@ -350,7 +369,9 @@
     });
   }
 
-  // 7. GESTION DU PANIER
+  // ============================================================
+  // GESTION DU PANIER (SANS RECHARGER LA GRILLE)
+  // ============================================================
   function updateCartBadge() {
     const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
     if (totalQty > 0) {
@@ -359,6 +380,23 @@
     } else {
       cartBadge.style.display = "none";
     }
+  }
+
+  function updateProductButtonsState() {
+    // Met à jour l'état visuel des boutons (sélectionné ou non)
+    // sans reconstruire le DOM ni recharger les images
+    const productButtons = productsGrid.querySelectorAll('.product-btn');
+    productButtons.forEach(btn => {
+      const name = btn.querySelector('.product-name').textContent;
+      const prod = inventory.find(p => p.name === name);
+      if (prod) {
+        if (cart.some(item => item.id === prod.id)) {
+          btn.classList.add('selected');
+        } else {
+          btn.classList.remove('selected');
+        }
+      }
+    });
   }
 
   function addToCart(product) {
@@ -370,7 +408,7 @@
       cart.push({ id: product.id, name: product.name, price: product.price, qty: 1 });
     }
     renderCart();
-    loadProducts(searchInput.value);
+    updateProductButtonsState(); // Mise à jour sans recharger les images
     updateTotal();
   }
 
@@ -386,7 +424,7 @@
     }
     if (newQty > 0) item.qty = newQty;
     renderCart();
-    loadProducts(searchInput.value);
+    updateProductButtonsState(); // Mise à jour sans recharger les images
     updateTotal();
   };
 
@@ -404,20 +442,22 @@
           <span class="cart-qty">${item.qty}</span>
           <button class="qty-btn plus" onclick="changeQty('${item.id}', 1)">+</button>
         </div>
-        <div class="cart-item-total">${(item.price * item.qty).toFixed(2)} € HT</div>
+        <div class="cart-item-total">${(item.price * item.qty).toFixed(2)} €</div>
       `;
       cartContainer.appendChild(div);
     });
     updateCartBadge();
   }
 
-  // 8. CALCUL DU TOTAL ET PAIEMENT
+  // ============================================================
+  // CALCUL DU TOTAL (FRAIS SUMUP)
+  // ============================================================
   function calculateTotal() {
-    let subtotalHT = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
-    let subtotalTTC = Math.ceil(subtotalHT * VAT_RATE * 100) / 100;
-    let finalTotal = subtotalTTC;
+    let subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+    let totalWithFee = Math.ceil(subtotal * SUMUP_FEE_RATE * 100) / 100;
+    let finalTotal = totalWithFee;
     if (mdlAccount) {
-      finalTotal = Math.ceil(subtotalTTC * (1 - mdlAccount.discount) * 100) / 100;
+      finalTotal = Math.ceil(totalWithFee * (1 - mdlAccount.discount) * 100) / 100;
     }
     return finalTotal;
   }
@@ -425,7 +465,7 @@
   function updateTotal() {
     const total = calculateTotal();
     grandTotalEl.textContent = total.toFixed(2) + " €";
-    vatNote.textContent = cart.length ? `Sous-total HT : ${cart.reduce((s, i) => s + i.price * i.qty, 0).toFixed(2)} €` : "";
+    vatNote.textContent = cart.length ? `Sous-total : ${cart.reduce((s, i) => s + i.price * i.qty, 0).toFixed(2)} €` : "";
     payButton.disabled = cart.length === 0;
   }
 
@@ -436,7 +476,6 @@
     localStorage.setItem('current_order_ref', checkoutRef);
     localStorage.setItem('current_order_total', calculateTotal().toFixed(2));
     
-    // On stocke le nom de l'utilisateur connecté pour le récapitulatif
     if (mdlAccount) localStorage.setItem('current_order_user', mdlAccount.name);
     else localStorage.removeItem('current_order_user');
 
