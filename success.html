@@ -1,11 +1,186 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="UTF-8"><title>Paiement terminé</title>
-<style>body{font-family:system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:#f9fafb;color:#1f2937}h1{color:#22c55e;margin-bottom:1rem}a{color:#3b82f6;font-size:1.2rem}</style>
+<head>
+  <meta charset="UTF-8">
+  <title>Paiement - Buvette MDL</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; background: #f9fafb; color: #1f2937; padding: 20px; }
+    .card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; max-width: 500px; width: 100%; }
+    h1 { color: #22c55e; margin-bottom: 20px; }
+    .status { margin: 20px 0; font-size: 1.1rem; }
+    .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #3b82f6; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 20px auto; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .btn { padding: 12px 24px; border-radius: 8px; border: none; cursor: pointer; font-size: 1rem; margin: 10px; width: 100%; max-width: 300px; font-weight: 600; }
+    .btn-primary { background: #3b82f6; color: white; }
+    .btn-success { background: #22c55e; color: white; }
+    .btn-warning { background: #f59e0b; color: white; display: none; }
+    .btn:hover { opacity: 0.9; }
+    .hidden { display: none; }
+  </style>
 </head>
 <body>
-  <h1>✅ Paiement effectué</h1>
-  <p>Merci pour votre commande à la Buvette MDL.</p>
-  <a href="/">← Retour à la boutique</a>
+
+<div class="card">
+  <h1 id="title">Vérification...</h1>
+  <div id="loading" class="spinner"></div>
+  <div id="status-message" class="status"></div>
+  <div id="actions" class="hidden">
+    <button id="download-btn" class="btn btn-success">📥 Télécharger le bon de retrait (PDF)</button>
+    <button id="bypass-btn" class="btn btn-warning">⚠️ Simuler un paiement réussi (Mode Test)</button>
+  </div>
+</div>
+
+<script>
+  const API_BASE = "https://refreshment-gdc146zmo-lost-cyranos-projects.vercel.app";
+  
+  const titleEl = document.getElementById('title');
+  const loadingEl = document.getElementById('loading');
+  const statusEl = document.getElementById('status-message');
+  const actionsEl = document.getElementById('actions');
+  const downloadBtn = document.getElementById('download-btn');
+  const bypassBtn = document.getElementById('bypass-btn');
+
+  const cartData = JSON.parse(localStorage.getItem('current_order_cart') || '[]');
+  const orderRef = localStorage.getItem('current_order_ref') || 'MDL-UNKNOWN';
+  const totalPaid = localStorage.getItem('current_order_total') || '0.00';
+
+  // ============================================================
+  // 1. VÉRIFICATION DU PAIEMENT
+  // ============================================================
+  async function verifyPayment() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const checkoutId = localStorage.getItem('sumup_checkout_id') || urlParams.get('checkout_id');
+
+    if (!checkoutId) {
+      showError("Impossible de trouver l'identifiant de paiement.");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/api/create-checkout?checkout_id=${checkoutId}`);
+      const data = await res.json();
+
+      if (data.status === 'PAID') {
+        showSuccess("Paiement confirmé !");
+      } else {
+        showError(`Le paiement n'est pas validé (Statut: ${data.status}).`);
+      }
+    } catch (err) {
+      showError("Erreur lors de la vérification. Utilisez le bouton de secours.");
+    }
+  }
+
+  // ============================================================
+  // 2. GÉNÉRATION DU PDF (Appel au backend pour chiffrer)
+  // ============================================================
+  async function generatePDF() {
+    try {
+      // Préparer les données JSON
+      const orderData = {
+        orderNumber: orderRef,
+        items: cartData.map(item => ({ name: item.name, quantity: item.qty })),
+        total: totalPaid,
+        timestamp: new Date().toISOString()
+      };
+
+      // Demander le chiffrement au backend sécurisé
+      const encryptRes = await fetch(`${API_BASE}/api/encrypt-ticket`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ orderData })
+      });
+      
+      const encryptData = await encryptRes.json();
+      if (encryptData.error) throw new Error(encryptData.error);
+
+      const encryptedString = encryptData.encryptedData;
+
+      // Générer le QR Code avec la chaîne chiffrée
+      const qrDataUrl = await QRCode.toDataURL(encryptedString, {
+        width: 400,
+        margin: 2,
+        errorCorrectionLevel: 'M',
+        version: 40
+      });
+
+      // Créer le PDF
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF('p', 'mm', 'a4');
+      
+      doc.setFontSize(22);
+      doc.text("Bon de Retrait - Buvette MDL", 105, 30, { align: "center" });
+      
+      doc.setFontSize(14);
+      doc.text(`Commande : ${orderRef}`, 20, 50);
+      doc.text(`Date : ${new Date().toLocaleString('fr-FR')}`, 20, 60);
+      doc.text(`Total payé : ${totalPaid} €`, 20, 70);
+      
+      doc.setFontSize(12);
+      doc.text("Détail de la commande :", 20, 85);
+      let yPos = 95;
+      cartData.forEach(item => {
+        doc.text(`- ${item.qty} x ${item.name}`, 25, yPos);
+        yPos += 8;
+      });
+
+      doc.setFontSize(10);
+      doc.text("Présentez ce QR Code à la caisse pour retirer votre commande :", 105, 130, { align: "center" });
+      
+      doc.addImage(qrDataUrl, 'PNG', 55, 140, 100, 100);
+
+      doc.setFontSize(9);
+      doc.setTextColor(150);
+      doc.text("Ce QR Code contient les données chiffrées de votre commande.", 105, 260, { align: "center" });
+      
+      doc.save(`Bon_Retrait_${orderRef}.pdf`);
+      
+    } catch (err) {
+      alert("Erreur lors de la génération du PDF : " + err.message);
+    }
+  }
+
+  // ============================================================
+  // 3. GESTION DE L'INTERFACE
+  // ============================================================
+  function showSuccess(msg) {
+    loadingEl.style.display = 'none';
+    titleEl.textContent = "✅ Paiement Réussi";
+    statusEl.textContent = msg;
+    statusEl.style.color = "#22c55e";
+    actionsEl.classList.remove('hidden');
+    downloadBtn.style.display = 'block';
+    bypassBtn.style.display = 'none';
+  }
+
+  function showError(msg) {
+    loadingEl.style.display = 'none';
+    titleEl.textContent = "⚠️ Attention";
+    statusEl.textContent = msg;
+    statusEl.style.color = "#ef4444";
+    actionsEl.classList.remove('hidden');
+    downloadBtn.style.display = 'none';
+    bypassBtn.style.display = 'block';
+  }
+
+  function bypassVerification() {
+    showSuccess("Paiement simulé avec succès (Mode Test).");
+    downloadBtn.style.display = 'block';
+    bypassBtn.style.display = 'none';
+  }
+
+  downloadBtn.addEventListener('click', generatePDF);
+  bypassBtn.addEventListener('click', bypassVerification);
+
+  window.addEventListener('DOMContentLoaded', () => {
+    if (cartData.length === 0) {
+      showError("Aucune donnée de commande trouvée. Le panier est vide.");
+      bypassBtn.style.display = 'block';
+    } else {
+      verifyPayment();
+    }
+  });
+</script>
 </body>
 </html>
