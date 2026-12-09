@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Paiement — Buvette MDL</title>
   
-  <!-- On garde jsPDF en balise classique car il s'attache à window -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   
   <style>
@@ -61,10 +61,7 @@
   </div>
 </div>
 
-<script type="module">
-  // Import dynamique de la bibliothèque QRCode (résout le problème de "not defined")
-  import QRCode from 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js';
-
+<script>
   const API_BASE = "https://refreshment-nu.vercel.app";
   
   const loadingState = document.getElementById('loading-state');
@@ -126,7 +123,11 @@
 
       const encryptedString = encryptData.encryptedData;
 
-      // Utilisation de QRCode importé
+      // Vérification que QRCode est bien accessible
+      if (typeof QRCode === 'undefined') {
+        throw new Error("La bibliothèque QRCode n'a pas pu être chargée. Vérifiez votre connexion internet et rechargez la page.");
+      }
+
       const qrDataUrl = await QRCode.toDataURL(encryptedString, {
         width: 400, margin: 2, errorCorrectionLevel: 'M', version: 40
       });
@@ -193,11 +194,14 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
-    if (cartData.length === 0) {
-      showError("Aucune donnée de commande trouvée. Le panier est vide.");
-    } else {
-      verifyPayment();
-    }
+    // On attend un tout petit peu que les scripts CDN finissent de charger
+    setTimeout(() => {
+      if (cartData.length === 0) {
+        showError("Aucune donnée de commande trouvée. Le panier est vide.");
+      } else {
+        verifyPayment();
+      }
+    }, 100);
   });
 </script>
 </body>
