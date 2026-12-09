@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Retrait de commande — Buvette MDL</title>
+  
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  
+  <style>
+    :root {
+      --primary: #3b82f6; --primary-dark: #1d4ed8; --danger: #ef4444;
+      --success: #22c55e; --warning: #f59e0b; --gray: #6b7280;
+      --light: #f9fafb; --dark: #1f2937;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100vh; min-height: 100dvh; font-family: system-ui, -apple-system, sans-serif;
+      background: var(--light); color: var(--dark); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 20px; overflow-x: hidden;
+    }
+    .card { background: white; padding: clamp(1.5rem, 4vw, 2.5rem); border-radius: 12px; box-shadow: var(--shadow); text-align: center; max-width: 600px; width: 100%; margin: auto 0; }
+    .status-icon { font-size: 4rem; margin-bottom: 1rem; display: inline-block; line-height: 1; }
+    h1 { font-size: clamp(1.4rem, 2vw + 1rem, 1.8rem); font-weight: 700; color: var(--primary); margin-bottom: 0.5rem; }
+    .status-text { font-size: clamp(0.95rem, 1.2vw + 0.5rem, 1.1rem); color: var(--gray); margin-bottom: 2rem; line-height: 1.5; }
+    .status-text.error { color: var(--danger); }
+    .status-text.success { color: var(--success); }
+    .btn { padding: 14px 24px; border-radius: 8px; border: none; cursor: pointer; font-size: 1rem; font-weight: 700; width: 100%; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+    .btn:active { transform: scale(0.98); }
+    .btn-success { background: var(--success); color: white; }
+    .btn-warning { background: var(--warning); color: white; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-outline { background: transparent; color: var(--gray); border: 1px solid var(--gray); font-weight: 500; font-size: 0.9rem; padding: 10px; margin-top: 1rem; text-decoration: none; display: block; }
+    .hidden { display: none !important; }
+    
+    #reader { width: 100%; max-width: 400px; margin: 0 auto; border-radius: 12px; overflow: hidden; }
+    
+    .checklist { text-align: left; margin-top: 20px; }
+    .checklist-item { display: flex; align-items: center; padding: 12px; border-bottom: 1px solid #e5e7eb; gap: 10px; cursor: pointer; }
+    .checklist-item:last-child { border-bottom: none; }
+    .checklist-item input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; accent-color: var(--success); }
+    .checklist-item label { flex: 1; font-weight: 500; cursor: pointer; }
+    .checklist-item span { font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+
+<div class="card" id="app-card">
+  <!-- État 1 : Chargement / Vérification -->
+  <div id="state-loading">
+    <div class="status-icon">⏳</div>
+    <h1>Vérification de votre compte...</h1>
+    <p class="status-text">Veuillez patienter pendant que nous vérifions votre session MDL.</p>
+  </div>
+
+  <!-- État 2 : Accueil / Demande de scan -->
+  <div id="state-home" class="hidden">
+    <div class="status-icon">📷</div>
+    <h1>Bonjour <span id="user-name"></span> !</h1>
+    <p class="status-text">Cliquez sur le bouton ci-dessous pour scanner le QR Code d'un Bon de Retrait de commande.</p>
+    <button class="btn btn-primary" onclick="startScanner()">📸 Scanner un QR Code</button>
+  </div>
+
+  <!-- État 3 : Scanner actif -->
+  <div id="state-scanning" class="hidden">
+    <h1>Scannez le QR Code</h1>
+    <p class="status-text">Placez le QR Code du bon de retrait devant la caméra.</p>
+    <div id="reader"></div>
+    <button class="btn btn-outline" onclick="stopScanner()">Annuler</button>
+  </div>
+
+  <!-- État 4 : Traitement -->
+  <div id="state-processing" class="hidden">
+    <div class="status-icon">🔄</div>
+    <h1>Traitement en cours...</h1>
+    <p class="status-text">Validation de la commande auprès de nos serveurs.</p>
+  </div>
+
+  <!-- État 5 : Liste de vérification (Check-list) -->
+  <div id="state-checklist" class="hidden">
+    <div class="status-icon">📦</div>
+    <h1>Commande n° <span id="order-number-display"></span></h1>
+    <p class="status-text">Veuillez cocher chaque article après l'avoir préparé pour le client.</p>
+    <div class="checklist" id="checklist-container"></div>
+    <button class="btn btn-success hidden" id="finalize-btn" onclick="resetApp()">✅ Finaliser et scanner une nouvelle commande</button>
+  </div>
+
+  <!-- État 6 : Erreur -->
+  <div id="state-error" class="hidden">
+    <div class="status-icon">❌</div>
+    <h1>Retrait impossible</h1>
+    <p class="status-text error" id="error-message"></p>
+    <button class="btn btn-primary" onclick="resetApp()">🔄 Réessayer</button>
+  </div>
+</div>
+
+<script type="module">
+  // --- IMPORTS FIREBASE ---
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
+  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+  import { getDatabase, ref, get, remove } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBulM5-30n3SoH7zT7nxDBvB42Pu4c3qSs",
+    authDomain: "mdl-et-cvl-2027.firebaseapp.com",
+    projectId: "mdl-et-cvl-2027",
+    storageBucket: "mdl-et-cvl-2027.firebasestorage.app",
+    messagingSenderId: "142816093888",
+    appId: "1:142816093888:web:9f7c3632732a526b7c2f25",
+    measurementId: "G-FBKEPBY0CQ",
+    databaseURL: "https://mdl-et-cvl-2027-default-rtdb.europe-west1.firebasedatabase.app/"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const dbFirestore = getFirestore(app);
+  const dbRealtime = getDatabase(app);
+
+  const API_BASE = "https://refreshment-nu.vercel.app";
+
+  // --- VARIABLES ---
+  let html5QrCode = null;
+  let currentUser = null;
+  let currentOrderData = null;
+  let currentOrderRef = null;
+
+  // --- FONCTIONS D'INTERFACE ---
+  function showState(stateId) {
+    ['state-loading', 'state-home', 'state-scanning', 'state-processing', 'state-checklist', 'state-error'].forEach(id => {
+      document.getElementById(id).classList.add('hidden');
+    });
+    document.getElementById(stateId).classList.remove('hidden');
+  }
+
+  function showError(msg) {
+    document.getElementById('error-message').textContent = msg;
+    showState('state-error');
+  }
+
+  // --- VÉRIFICATION DE L'AUTHENTIFICATION ---
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      window.location.replace("https://account.honore-romane.fr/account");
+      return;
+    }
+    
+    try {
+      const snap = await getDoc(doc(dbFirestore, 'users', user.uid));
+      if (!snap.exists() || snap.data().status !== 'active') {
+        window.location.replace("https://account.honore-romane.fr/account");
+        return;
+      }
+      
+      currentUser = { uid: user.uid, name: snap.data().name || "Membre MDL" };
+      document.getElementById('user-name').textContent = currentUser.name;
+      showState('state-home');
+    } catch (err) {
+      console.error(err);
+      window.location.replace("https://account.honore-romane.fr/account");
+    }
+  });
+
+  // --- SCANNER DE QR CODE ---
+  window.startScanner = async function() {
+    showState('state-scanning');
+    document.getElementById('reader').innerHTML = '';
+    
+    try {
+      html5QrCode = new Html5Qrcode("reader");
+      await html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        onScanSuccess,
+        onScanError
+      );
+    } catch (err) {
+      alert("Impossible d'accéder à la caméra. Vérifiez les permissions de votre navigateur.");
+      showState('state-home');
+    }
+  };
+
+  window.stopScanner = async function() {
+    if (html5QrCode && html5QrCode.isScanning) {
+      await html5QrCode.stop();
+      html5QrCode.clear();
+    }
+    showState('state-home');
+  };
+
+  function onScanError(error) {
+    // Erreur silencieuse pendant le scan (le code n'est pas encore lisible)
+  }
+
+  async function onScanSuccess(decodedText, decodedResult) {
+    // On arrête le scanner immédiatement
+    if (html5QrCode && html5QrCode.isScanning) {
+      await html5QrCode.stop();
+      html5QrCode.clear();
+    }
+    
+    showState('state-processing');
+    await processScannedQR(decodedText);
+  }
+
+  // --- TRAITEMENT DU QR CODE SCANNÉ ---
+  async function processScannedQR(encryptedString) {
+    try {
+      // 1. Déchiffrement du QR Code via l'API
+      const decryptRes = await fetch(`${API_BASE}/api/encrypt-ticket`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action: 'decrypt', encryptedString })
+      });
+
+      if (!decryptRes.ok) {
+        showError("Ce QR Code n'est pas un bon de retrait valide ou a été falsifié.");
+        return;
+      }
+
+      const decryptData = await decryptRes.json();
+      if (!decryptData.success || !decryptData.orderData) {
+        showError("Impossible de décoder les informations du ticket.");
+        return;
+      }
+
+      const orderData = decryptData.orderData;
+      currentOrderData = orderData;
+      currentOrderRef = orderData.orderNumber;
+
+      if (!currentOrderRef) {
+        showError("Le ticket ne contient pas de numéro de commande valide.");
+        return;
+      }
+
+      // 2. Vérification dans la Realtime Database
+      const orderRefPath = ref(dbRealtime, `buvette/commandes/${currentOrderRef}`);
+      const snapshot = await get(orderRefPath);
+
+      if (!snapshot.exists()) {
+        showError(`La commande n°${currentOrderRef} est introuvable ou a déjà été retirée.`);
+        return;
+      }
+
+      const dbData = snapshot.val();
+      const timestampDb = dbData.timestamp;
+      
+      // 3. Vérification de la date (doit être le même jour)
+      const orderDate = new Date(timestampDb);
+      const today = new Date();
+      
+      const isSameDay = orderDate.getFullYear() === today.getFullYear() &&
+                        orderDate.getMonth() === today.getMonth() &&
+                        orderDate.getDate() === today.getDate();
+
+      if (!isSameDay) {
+        // Suppression si ce n'est pas le bon jour
+        await remove(orderRefPath);
+        showError("Cette commande a été effectuée un autre jour. Elle ne peut plus être retirée aujourd'hui. La commande a été annulée.");
+        return;
+      }
+
+      // 4. Suppression de la commande de la Realtime Database (car valide)
+      await remove(orderRefPath);
+
+      // 5. Affichage de la check-list
+      displayChecklist(orderData);
+
+    } catch (err) {
+      console.error("Erreur processus :", err);
+      showError("Une erreur est survenue lors du traitement : " + err.message);
+    }
+  }
+
+  // --- AFFICHAGE DE LA CHECK-LIST ---
+  function displayChecklist(orderData) {
+    document.getElementById('order-number-display').textContent = orderData.orderNumber;
+    
+    const container = document.getElementById('checklist-container');
+    container.innerHTML = '';
+    
+    const finalizeBtn = document.getElementById('finalize-btn');
+    finalizeBtn.classList.add('hidden');
+
+    if (!orderData.items || orderData.items.length === 0) {
+      container.innerHTML = '<p>Aucun article dans cette commande.</p>';
+      finalizeBtn.classList.remove('hidden');
+      showState('state-checklist');
+      return;
+    }
+
+    // Création des items de la check-list
+    orderData.items.forEach((item, index) => {
+      const div = document.createElement('div');
+      div.className = 'checklist-item';
+      
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.id = `item-${index}`;
+      checkbox.dataset.index = index;
+      
+      const label = document.createElement('label');
+      label.htmlFor = `item-${index}`;
+      label.textContent = `${item.name}`;
+      
+      const qty = document.createElement('span');
+      qty.textContent = `x${item.quantity}`;
+      
+      div.appendChild(checkbox);
+      div.appendChild(label);
+      div.appendChild(qty);
+      container.appendChild(div);
+      
+      checkbox.addEventListener('change', checkAllChecked);
+    });
+
+    showState('state-checklist');
+  }
+
+  // Vérification de toutes les cases cochées
+  function checkAllChecked() {
+    const checkboxes = document.querySelectorAll('#checklist-container input[type="checkbox"]');
+    const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+    
+    const finalizeBtn = document.getElementById('finalize-btn');
+    if (allChecked && checkboxes.length > 0) {
+      finalizeBtn.classList.remove('hidden');
+    } else {
+      finalizeBtn.classList.add('hidden');
+    }
+  }
+
+  // --- RÉINITIALISATION DE L'APPLICATION ---
+  window.resetApp = function() {
+    currentOrderData = null;
+    currentOrderRef = null;
+    document.getElementById('checklist-container').innerHTML = '';
+    document.getElementById('reader').innerHTML = '';
+    showState('state-home');
+  };
+
+</script>
+</body>
+</html>
