@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Retrait de commande — Buvette MDL</title>
   
+  <!-- Bibliothèque pour scanner les QR Codes -->
   <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   
   <style>
@@ -96,11 +97,10 @@
 </div>
 
 <script type="module">
-  // --- IMPORTS FIREBASE ---
+  // --- IMPORTS FIREBASE (uniquement pour l'authentification) ---
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
-  import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
   import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
-  import { getDatabase, ref, get, remove } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyBulM5-30n3SoH7zT7nxDBvB42Pu4c3qSs",
@@ -109,15 +109,14 @@
     storageBucket: "mdl-et-cvl-2027.firebasestorage.app",
     messagingSenderId: "142816093888",
     appId: "1:142816093888:web:9f7c3632732a526b7c2f25",
-    measurementId: "G-FBKEPBY0CQ",
-    databaseURL: "https://mdl-et-cvl-2027-default-rtdb.europe-west1.firebasedatabase.app/"
+    measurementId: "G-FBKEPBY0CQ"
   };
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const dbFirestore = getFirestore(app);
-  const dbRealtime = getDatabase(app);
 
+  // Configuration de l'URL de votre API Vercel
   const API_BASE = "https://refreshment-nu.vercel.app";
 
   // --- VARIABLES ---
@@ -234,37 +233,21 @@
         return;
       }
 
-      // 2. Vérification dans la Realtime Database
-      const orderRefPath = ref(dbRealtime, `buvette/commandes/${currentOrderRef}`);
-      const snapshot = await get(orderRefPath);
+      // 2. VÉRIFICATION ET SUPPRESSION VIA L'API
+      const validateRes = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action: 'validate-and-remove', orderRef: currentOrderRef })
+      });
 
-      if (!snapshot.exists()) {
-        showError(`La commande n°${currentOrderRef} est introuvable ou a déjà été retirée.`);
+      const validateData = await validateRes.json();
+
+      if (!validateRes.ok) {
+        showError(validateData.error || "Impossible de valider la commande.");
         return;
       }
 
-      const dbData = snapshot.val();
-      const timestampDb = dbData.timestamp;
-      
-      // 3. Vérification de la date (doit être le même jour)
-      const orderDate = new Date(timestampDb);
-      const today = new Date();
-      
-      const isSameDay = orderDate.getFullYear() === today.getFullYear() &&
-                        orderDate.getMonth() === today.getMonth() &&
-                        orderDate.getDate() === today.getDate();
-
-      if (!isSameDay) {
-        // Suppression si ce n'est pas le bon jour
-        await remove(orderRefPath);
-        showError("Cette commande a été effectuée un autre jour. Elle ne peut plus être retirée aujourd'hui. La commande a été annulée.");
-        return;
-      }
-
-      // 4. Suppression de la commande de la Realtime Database (car valide)
-      await remove(orderRefPath);
-
-      // 5. Affichage de la check-list
+      // 3. Affichage de la check-list
       displayChecklist(orderData);
 
     } catch (err) {
