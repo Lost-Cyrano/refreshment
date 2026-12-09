@@ -8,7 +8,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
 
   const SUMUP_API_KEY = process.env.SUMUP_API_KEY;
-  const MERCHANT_CODE = process.env.SUMUP_MERCHANT_CODE || 'M5G3DRT7';
+  const MERCHANT_CODE = process.env.SUMUP_MERCHANT_CODE || 'MGVVEZE3';
   const SECRET_KEY = process.env.MDL_SECRET_KEY; // Clé de chiffrement stockée sur Vercel
 
   // --- NOUVEL ENDPOINT : CHIFFREMENT DES DONNÉES DU QR CODE ---
