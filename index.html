@@ -86,163 +86,113 @@
     </div>
   </div>
 </div>
-
 <script>
-  // ====================== CONFIGURATION ======================
-  const VAT_RATE = 1.0175; 
-  const MDL_DISCOUNT = 0.20;
-  // URL de votre backend Vercel
+  const VAT_RATE=1.0175, MDL_DISCOUNT=0.20;
+  let inventory=[{id:"1",name:"Pain au chocolat",priceHT:1.00,stock:50}];
+  let cart=[], mdlAccount=null;
+  const productsGrid=document.getElementById("products-grid");
+  const cartContainer=document.getElementById("cart-items-container");
+  const grandTotalEl=document.getElementById("grand-total");
+  const payButton=document.getElementById("pay-button");
+  const scanBtn=document.getElementById("scan-btn");
+  const activeCard=document.getElementById("active-card");
+  const cardOwner=document.getElementById("card-owner");
+  const cardInfo=document.getElementById("card-info");
+  const searchInput=document.getElementById("inventory-search");
+  const vatNote=document.getElementById("vat-note");
+
+  // ⚠️ REMPLACEZ PAR L'URL DE VOTRE PROJET VERCEL
   const API_BASE = "https://refreshment-gdc146zmo-lost-cyranos-projects.vercel.app";
 
-  // ====================== DONNÉES & ÉTAT ======================
-  let inventory = [{id:"1", name:"Pain au chocolat", priceHT:1.00, stock:50}];
-  let cart = [];
-  let mdlAccount = null;
-
-  // ====================== DOM ======================
-  const productsGrid = document.getElementById("products-grid");
-  const cartContainer = document.getElementById("cart-items-container");
-  const grandTotalEl = document.getElementById("grand-total");
-  const payButton = document.getElementById("pay-button");
-  const scanBtn = document.getElementById("scan-btn");
-  const activeCard = document.getElementById("active-card");
-  const cardOwner = document.getElementById("card-owner");
-  const cardInfo = document.getElementById("card-info");
-  const searchInput = document.getElementById("inventory-search");
-  const vatNote = document.getElementById("vat-note");
-
-  // ====================== FONCTIONS PRODUITS ======================
-  function loadProducts(filter = "") {
-    productsGrid.innerHTML = "";
-    const term = filter.toLowerCase();
-    inventory.forEach(p => {
-      if (term && !p.name.toLowerCase().includes(term)) return;
-      
-      const btn = document.createElement("button");
-      btn.className = "product-btn";
-      if (p.stock <= 0) btn.classList.add("out-of-stock");
-      if (cart.some(i => i.id === p.id)) btn.classList.add("selected");
-      
-      btn.innerHTML = `
-        <div style="height:90px;background:#e5e7eb;display:flex;align-items:center;justify-content:center;font-size:2rem;">🥐</div>
-        <div class="product-info">
-          <div class="product-name">${p.name}</div>
-          <div class="product-price">${p.priceHT.toFixed(2)} € HT</div>
-          <div class="product-stock">${p.stock} restant</div>
-        </div>`;
-      
-      if (p.stock > 0) btn.onclick = () => addToCart(p);
+  function loadProducts(filter=""){
+    productsGrid.innerHTML="";
+    const term=filter.toLowerCase();
+    inventory.forEach(p=>{
+      if(term && !p.name.toLowerCase().includes(term)) return;
+      const btn=document.createElement("button");
+      btn.className="product-btn";
+      if(p.stock<=0) btn.classList.add("out-of-stock");
+      if(cart.some(i=>i.id===p.id)) btn.classList.add("selected");
+      btn.innerHTML=`<div style="height:90px;background:#e5e7eb;display:flex;align-items:center;justify-content:center;font-size:2rem;">🥐</div>
+      <div class="product-info"><div class="product-name">${p.name}</div>
+      <div class="product-price">${p.priceHT.toFixed(2)} € HT</div>
+      <div class="product-stock">${p.stock} restant</div></div>`;
+      if(p.stock>0) btn.onclick=()=>addToCart(p);
       productsGrid.appendChild(btn);
     });
   }
 
-  function addToCart(product) {
-    let item = cart.find(i => i.id === product.id);
-    if (item) { 
-      if (item.qty >= product.stock) return; 
-      item.qty++; 
-    } else {
-      cart.push({ id: product.id, name: product.name, priceHT: product.priceHT, qty: 1 });
-    }
-    renderCart(); 
-    loadProducts(searchInput.value); 
-    updateTotal();
+  function addToCart(product){
+    let item=cart.find(i=>i.id===product.id);
+    if(item){ if(item.qty>=product.stock) return; item.qty++; }
+    else cart.push({id:product.id,name:product.name,priceHT:product.priceHT,qty:1});
+    renderCart(); loadProducts(searchInput.value); updateTotal();
   }
 
-  window.changeQty = function(id, delta) {
-    const item = cart.find(i => i.id === id); 
-    if (!item) return;
-    
-    const prod = inventory.find(p => p.id === id);
-    let newQty = item.qty + delta;
-    
-    if (newQty <= 0) cart = cart.filter(i => i.id !== id);
-    else if (newQty > prod.stock) newQty = prod.stock;
-    
-    if (newQty > 0) item.qty = newQty;
-    
-    renderCart(); 
-    loadProducts(searchInput.value); 
-    updateTotal();
+  window.changeQty=function(id,delta){
+    const item=cart.find(i=>i.id===id); if(!item) return;
+    const prod=inventory.find(p=>p.id===id);
+    let newQty=item.qty+delta;
+    if(newQty<=0) cart=cart.filter(i=>i.id!==id);
+    else if(newQty>prod.stock) newQty=prod.stock;
+    if(newQty>0) item.qty=newQty;
+    renderCart(); loadProducts(searchInput.value); updateTotal();
   };
 
-  function renderCart() {
-    cartContainer.innerHTML = cart.length === 0
-      ? '<div style="text-align:center;padding:40px;color:#888;">Panier vide</div>'
-      : "";
-      
-    cart.forEach(item => {
-      const div = document.createElement("div"); 
-      div.className = "cart-item";
-      div.innerHTML = `
-        <div class="cart-item-name">${item.name}</div>
-        <div>
-          <button class="qty-btn minus" onclick="changeQty('${item.id}', -1)">−</button>
-          <span class="cart-qty">${item.qty}</span>
-          <button class="qty-btn plus" onclick="changeQty('${item.id}', 1)">+</button>
-        </div>
-        <div class="cart-item-total">${(item.priceHT * item.qty).toFixed(2)} € HT</div>`;
+  function renderCart(){
+    cartContainer.innerHTML=cart.length===0?'<div style="text-align:center;padding:40px;color:#888;">Panier vide</div>':"";
+    cart.forEach(item=>{
+      const div=document.createElement("div"); div.className="cart-item";
+      div.innerHTML=`<div class="cart-item-name">${item.name}</div>
+      <div><button class="qty-btn minus" onclick="changeQty('${item.id}',-1)">−</button>
+      <span class="cart-qty">${item.qty}</span>
+      <button class="qty-btn plus" onclick="changeQty('${item.id}',1)">+</button></div>
+      <div class="cart-item-total">${(item.priceHT*item.qty).toFixed(2)} € HT</div>`;
       cartContainer.appendChild(div);
     });
   }
 
-  // ====================== COMPTE MDL ======================
-  window.simulateMdlLogin = function() {
-    if (mdlAccount) return;
-    mdlAccount = { name: "Adhérent MDL", discount: MDL_DISCOUNT };
-    
-    scanBtn.style.display = "none"; 
-    activeCard.style.display = "flex";
-    cardOwner.textContent = mdlAccount.name;
-    cardInfo.textContent = `Réduction de ${(MDL_DISCOUNT * 100)}% appliquée`;
-    
+  window.simulateMdlLogin=function(){
+    if(mdlAccount) return;
+    mdlAccount={name:"Adhérent MDL",discount:MDL_DISCOUNT};
+    scanBtn.style.display="none"; activeCard.style.display="flex";
+    cardOwner.textContent=mdlAccount.name;
+    cardInfo.textContent=`Réduction de ${(MDL_DISCOUNT*100)}% appliquée`;
     updateTotal();
   };
 
-  window.removeMdlAccount = function() {
-    mdlAccount = null; 
-    scanBtn.style.display = "block"; 
-    activeCard.style.display = "none"; 
-    updateTotal();
+  window.removeMdlAccount=function(){
+    mdlAccount=null; scanBtn.style.display="block"; activeCard.style.display="none"; updateTotal();
   };
 
-  // ====================== CALCULS & AFFICHAGE ======================
-  function calculateTotal() {
-    let subtotalHT = cart.reduce((s, i) => s + i.priceHT * i.qty, 0);
-    let subtotalTTC = Math.ceil(subtotalHT * VAT_RATE * 100) / 100;
-    
-    let finalTotal = subtotalTTC;
-    if (mdlAccount) {
-      finalTotal = Math.ceil(subtotalTTC * (1 - mdlAccount.discount) * 100) / 100;
-    }
+  function calculateTotal(){
+    let subtotalHT=cart.reduce((s,i)=>s+i.priceHT*i.qty,0);
+    let subtotalTTC=Math.ceil(subtotalHT*VAT_RATE*100)/100;
+    let finalTotal=subtotalTTC;
+    if(mdlAccount) finalTotal=Math.ceil(subtotalTTC*(1-mdlAccount.discount)*100)/100;
     return finalTotal;
   }
 
-  function updateTotal() {
-    const total = calculateTotal();
-    grandTotalEl.textContent = total.toFixed(2) + " €";
-    vatNote.textContent = cart.length ? `Sous-total HT : ${cart.reduce((s, i) => s + i.priceHT * i.qty, 0).toFixed(2)} €` : "";
-    payButton.disabled = cart.length === 0;
+  function updateTotal(){
+    const total=calculateTotal();
+    grandTotalEl.textContent=total.toFixed(2)+" €";
+    vatNote.textContent=cart.length?`Sous-total HT : ${cart.reduce((s,i)=>s+i.priceHT*i.qty,0).toFixed(2)} €`:"";
+    payButton.disabled=cart.length===0;
   }
 
-  // ====================== PAIEMENT SUMUP ======================
-  window.openSumUpPayment = async function() {
-    if (cart.length === 0) return;
-
-    const total = calculateTotal();
-    // Générer une référence unique pour la commande (ex: MDL-171829382)
+  window.openSumUpPayment = async function(){
+    if(cart.length===0) return;
+    
     const checkoutRef = 'MDL-' + Date.now();
-
-    // --- SAUVEGARDE LOCALE POUR LA PAGE SUCCESS.HTML ---
     localStorage.setItem('current_order_cart', JSON.stringify(cart));
     localStorage.setItem('current_order_ref', checkoutRef);
-    localStorage.setItem('current_order_total', total.toFixed(2));
+    localStorage.setItem('current_order_total', calculateTotal().toFixed(2));
 
-    // Mise à jour UI
+    const total = calculateTotal();
     payButton.disabled = true; 
     payButton.textContent = "Redirection...";
-
-    try {
+    
+    try{
       const res = await fetch(API_BASE + "/api/create-checkout", {
         method: "POST", 
         headers: {"Content-Type": "application/json"},
@@ -252,33 +202,25 @@
           checkout_reference: checkoutRef
         })
       });
-      
       const data = await res.json();
       
-      if (data.url) {
-        // On stocke l'ID SumUp fourni par le backend pour la vérification future
+      if(data.url){ 
         localStorage.setItem('sumup_checkout_id', data.id);
-        // Redirection vers la page de paiement SumUp
-        window.location.href = data.url;
-      } else {
-        alert("Erreur SumUp : " + (data.error || "inconnue"));
-        resetPayButton();
+        window.location.href = data.url; 
+      } else { 
+        alert("Erreur SumUp : " + (data.error || "inconnue")); 
+        payButton.disabled = false; 
+        payButton.textContent = "Passer au paiement"; 
       }
-    } catch (e) {
+    } catch(e){
       alert("Impossible de joindre le serveur de paiement.\n\n" + e.message);
-      resetPayButton();
+      payButton.disabled = false; 
+      payButton.textContent = "Passer au paiement";
     }
   };
 
-  function resetPayButton() {
-    payButton.disabled = false; 
-    payButton.textContent = "Passer au paiement";
-  }
-
-  // ====================== INITIALISATION ======================
-  loadProducts(); 
-  updateTotal();
-  searchInput.addEventListener("input", e => loadProducts(e.target.value));
+  loadProducts(); updateTotal();
+  searchInput.addEventListener("input",e=>loadProducts(e.target.value));
 </script>
 </body>
 </html>
