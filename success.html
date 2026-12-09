@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Paiement — Buvette MDL</title>
   
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <!-- Utilisation de la bibliothèque QRCodeJS qui expose bien la variable globalement -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   
   <style>
@@ -36,6 +37,9 @@
     .btn-warning { background: var(--warning); color: white; }
     .btn-outline { background: transparent; color: var(--gray); border: 1px solid var(--gray); font-weight: 500; font-size: 0.9rem; padding: 10px; margin-top: 1rem; text-decoration: none; }
     .hidden { display: none !important; }
+    
+    /* Conteneur caché pour générer le QR Code temporairement */
+    #qrcode-container { display: none; }
   </style>
 </head>
 <body>
@@ -60,6 +64,9 @@
     <a href="/" class="btn btn-outline">← Retour à la boutique</a>
   </div>
 </div>
+
+<!-- Div caché pour générer le QR Code -->
+<div id="qrcode-container"></div>
 
 <script>
   const API_BASE = "https://refreshment-nu.vercel.app";
@@ -107,6 +114,7 @@
         timestamp: new Date().toISOString()
       };
 
+      // 1. Récupération de la chaîne chiffrée depuis l'API
       const encryptRes = await fetch(`${API_BASE}/api/encrypt-ticket`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -115,7 +123,7 @@
       
       if (!encryptRes.ok) {
         const text = await encryptRes.text();
-        throw new Error(`L'API a répondu avec le code ${encryptRes.status}. Réponse : ${text.substring(0, 100)}...`);
+        throw new Error(`L'API a répondu avec le code ${encryptRes.status}.`);
       }
 
       const encryptData = await encryptRes.json();
@@ -123,15 +131,42 @@
 
       const encryptedString = encryptData.encryptedData;
 
-      // Vérification que QRCode est bien accessible
+      // 2. Vérification de la disponibilité de QRCode
       if (typeof QRCode === 'undefined') {
         throw new Error("La bibliothèque QRCode n'a pas pu être chargée. Vérifiez votre connexion internet et rechargez la page.");
       }
 
-      const qrDataUrl = await QRCode.toDataURL(encryptedString, {
-        width: 400, margin: 2, errorCorrectionLevel: 'M', version: 40
+      // 3. Génération du QR Code avec QRCodeJS (qui génère un canvas ou une image)
+      const qrContainer = document.getElementById('qrcode-container');
+      qrContainer.innerHTML = ''; // Nettoyage
+
+      // On crée le QR Code dans le conteneur caché
+      new QRCode(qrContainer, {
+        text: encryptedString,
+        width: 400,
+        height: 400,
+        colorDark : "#000000",
+        colorLight : "#ffffff",
+        correctLevel : QRCode.CorrectLevel.M // Niveau de correction moyen
       });
 
+      // On attend un tout petit peu que la librairie génère le canvas
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // On récupère l'image générée (canvas ou img)
+      let qrDataUrl;
+      const canvas = qrContainer.querySelector('canvas');
+      const img = qrContainer.querySelector('img');
+
+      if (canvas) {
+        qrDataUrl = canvas.toDataURL('image/png');
+      } else if (img) {
+        qrDataUrl = img.src;
+      } else {
+        throw new Error("Impossible de générer l'image du QR Code.");
+      }
+
+      // 4. Création du PDF
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF('p', 'mm', 'a4');
       
@@ -152,7 +187,9 @@
 
       doc.setFontSize(10);
       doc.text("Présentez ce QR Code à la caisse pour retirer votre commande :", 105, 130, { align: "center" });
+      
       doc.addImage(qrDataUrl, 'PNG', 55, 140, 100, 100);
+      
       doc.setFontSize(9);
       doc.setTextColor(150);
       doc.text("Ce QR Code contient les données chiffrées de votre commande.", 105, 260, { align: "center" });
@@ -194,14 +231,11 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
-    // On attend un tout petit peu que les scripts CDN finissent de charger
-    setTimeout(() => {
-      if (cartData.length === 0) {
-        showError("Aucune donnée de commande trouvée. Le panier est vide.");
-      } else {
-        verifyPayment();
-      }
-    }, 100);
+    if (cartData.length === 0) {
+      showError("Aucune donnée de commande trouvée. Le panier est vide.");
+    } else {
+      verifyPayment();
+    }
   });
 </script>
 </body>
