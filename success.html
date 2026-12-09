@@ -2,213 +2,143 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Paiement — Buvette MDL</title>
-  
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Debug Paiement — Buvette MDL</title>
   <style>
-    :root {
-      --primary: #3b82f6; --primary-dark: #1d4ed8; --danger: #ef4444;
-      --success: #22c55e; --warning: #f59e0b; --gray: #6b7280;
-      --light: #f9fafb; --dark: #1f2937;
-      --shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      min-height: 100vh; min-height: 100dvh; font-family: system-ui, -apple-system, sans-serif;
-      background: var(--light); color: var(--dark); display: flex; flex-direction: column;
-      align-items: center; justify-content: center; padding: 20px;
-    }
-    .card { background: white; padding: clamp(1.5rem, 4vw, 2.5rem); border-radius: 12px; box-shadow: var(--shadow); text-align: center; max-width: 500px; width: 100%; margin: auto 0; }
-    .status-icon { font-size: 4rem; margin-bottom: 1rem; display: inline-block; line-height: 1; }
-    h1 { font-size: clamp(1.4rem, 2vw + 1rem, 1.8rem); font-weight: 700; color: var(--primary); margin-bottom: 0.5rem; }
-    .status-text { font-size: clamp(0.95rem, 1.2vw + 0.5rem, 1.1rem); color: var(--gray); margin-bottom: 2rem; line-height: 1.5; }
-    .status-text.error { color: var(--danger); }
-    .status-text.success { color: var(--success); }
-    .spinner { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 1.5rem; }
-    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    .actions { display: flex; flex-direction: column; gap: 0.75rem; }
-    .btn { padding: 14px 24px; border-radius: 8px; border: none; cursor: pointer; font-size: 1rem; font-weight: 700; width: 100%; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 8px; }
-    .btn:active { transform: scale(0.98); }
-    .btn-success { background: var(--success); color: white; }
-    .btn-warning { background: var(--warning); color: white; }
-    .btn-outline { background: transparent; color: var(--gray); border: 1px solid var(--gray); font-weight: 500; font-size: 0.9rem; padding: 10px; margin-top: 1rem; text-decoration: none; }
-    .hidden { display: none !important; }
+    body { font-family: system-ui, sans-serif; background: #1f2937; color: #f9fafb; padding: 20px; }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { color: #3b82f6; margin-bottom: 20px; }
+    .test-box { background: #374151; padding: 15px; border-radius: 8px; margin-bottom: 15px; border-left: 4px solid #6b7280; }
+    .test-box.success { border-left-color: #22c55e; }
+    .test-box.error { border-left-color: #ef4444; }
+    .test-box.info { border-left-color: #3b82f6; }
+    .test-title { font-weight: bold; margin-bottom: 8px; font-size: 1.1rem; }
+    .test-result { font-family: monospace; font-size: 0.9rem; white-space: pre-wrap; word-break: break-all; }
+    .btn { background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 10px; width: 100%; }
+    .btn:hover { background: #2563eb; }
+    .btn-danger { background: #ef4444; }
+    .hidden { display: none; }
+    .loading { color: #f59e0b; }
   </style>
 </head>
 <body>
-
-<div class="card">
-  <div id="loading-state">
-    <div class="spinner"></div>
-    <h1>Vérification en cours...</h1>
-    <p class="status-text">Veuillez patienter pendant que nous vérifions votre paiement.</p>
-  </div>
+<div class="container">
+  <h1>🔍 Debug de l'API Paiement</h1>
+  <p>Cette page teste chaque étape séparément pour trouver le problème.</p>
   
-  <div id="result-state" class="hidden">
-    <div class="status-icon" id="status-icon">✅</div>
-    <h1 id="title">Paiement Réussi</h1>
-    <p class="status-text success" id="status-message"></p>
-    
-    <div class="actions">
-      <button id="download-btn" class="btn btn-success">📥 Télécharger le bon de retrait (PDF)</button>
-      <button id="test-btn" class="btn btn-warning">🧪 Simuler le paiement et télécharger</button>
-    </div>
-    
-    <a href="/" class="btn btn-outline">← Retour à la boutique</a>
-  </div>
+  <div id="results"></div>
+  
+  <button class="btn" onclick="runTests()" id="run-btn">Relancer tous les tests</button>
 </div>
 
 <script>
-  // ⚠️ REMPLACEZ CETTE URL PAR CELLE DE VOTRE PROJET VERCEL
-  const API_BASE = "https://refreshment-nu.vercel.app";
-  
-  const loadingState = document.getElementById('loading-state');
-  const resultState = document.getElementById('result-state');
-  const titleEl = document.getElementById('title');
-  const statusIcon = document.getElementById('status-icon');
-  const statusEl = document.getElementById('status-message');
-  const downloadBtn = document.getElementById('download-btn');
-  const testBtn = document.getElementById('test-btn');
+  const API_BASE = "https://refreshment-nu.vercel.app"; // URL à tester
+  const resultsDiv = document.getElementById('results');
+  const runBtn = document.getElementById('run-btn');
 
-  const cartData = JSON.parse(localStorage.getItem('current_order_cart') || '[]');
-  const orderRef = localStorage.getItem('current_order_ref') || 'MDL-UNKNOWN';
-  const totalPaid = localStorage.getItem('current_order_total') || '0.00';
-
-  // ============================================================
-  // VÉRIFICATION DU PAIEMENT
-  // ============================================================
-  async function verifyPayment() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const checkoutId = localStorage.getItem('sumup_checkout_id') || urlParams.get('checkout_id');
-
-    if (!checkoutId) {
-      showError("Impossible de trouver l'identifiant de paiement.");
-      return;
-    }
-
-    try {
-      const res = await fetch(`${API_BASE}/api/create-checkout?checkout_id=${checkoutId}`);
-      const data = await res.json();
-      if (data.status === 'PAID') {
-        showSuccess("Paiement confirmé ! Votre commande est validée.");
-      } else {
-        showError(`Le paiement n'est pas validé (Statut : ${data.status}).`);
-      }
-    } catch (err) {
-      showError("Erreur lors de la vérification. Utilisez le bouton de test pour simuler un paiement.");
-    }
+  function log(title, message, type = 'info') {
+    const box = document.createElement('div');
+    box.className = `test-box ${type}`;
+    box.innerHTML = `<div class="test-title">${title}</div><div class="test-result">${message}</div>`;
+    resultsDiv.appendChild(box);
+    console.log(`[${type.toUpperCase()}] ${title}: ${message}`);
   }
 
-  // ============================================================
-  // GÉNÉRATION DU PDF AVEC QR CODE CHIFFRÉ
-  // ============================================================
-  async function generatePDF() {
-    try {
-      const orderData = {
-        orderNumber: orderRef,
-        items: cartData.map(item => ({ name: item.name, quantity: item.qty })),
-        total: totalPaid,
-        timestamp: new Date().toISOString()
-      };
+  function clearLogs() {
+    resultsDiv.innerHTML = '';
+  }
 
-      // 1. Appel au backend pour chiffrer les données
-      const encryptRes = await fetch(`${API_BASE}/api/encrypt-ticket`, {
+  async function runTests() {
+    clearLogs();
+    runBtn.disabled = true;
+    runBtn.textContent = "Tests en cours...";
+    
+    // TEST 1 : Vérification de l'URL de base
+    log("1. URL de base configurée", API_BASE, "info");
+
+    // TEST 2 : Test de l'endpoint GET (Vérification paiement)
+    log("2. Test de l'endpoint GET (vérification)", "En cours...", "loading");
+    try {
+      const res = await fetch(`${API_BASE}/api/create-checkout?checkout_id=test-debug`, {
+        method: 'GET',
+        mode: 'cors',
+        cache: 'no-cache'
+      });
+      
+      // On lit la réponse en texte brut pour voir ce que le serveur renvoie
+      const text = await res.text();
+      log("   - Statut HTTP", `${res.status} ${res.statusText}`, res.ok ? "success" : "error");
+      log("   - Contenu de la réponse", text.substring(0, 300) + (text.length > 300 ? "..." : ""), res.ok ? "success" : "error");
+      
+      // Vérification que c'est bien du JSON et non une page HTML
+      try {
+        const json = JSON.parse(text);
+        log("   - Format JSON valide", "Oui", "success");
+      } catch (e) {
+        log("   - Format JSON invalide", "Le serveur a renvoyé du HTML ou du texte, pas du JSON. C'est probablement une page d'erreur Vercel ou GitHub.", "error");
+      }
+      
+    } catch (err) {
+      log("   - ÉCHEC", `NetworkError: ${err.message}\n\nCela signifie que le navigateur ne peut pas joindre l'URL. Causes possibles :\n- L'URL est totalement inaccessible (vérifiez dans votre navigateur : ${API_BASE})\n- Problème DNS\n- Blocage CORS (mais cela donnerait un autre message)`, "error");
+    }
+
+    // TEST 3 : Test de l'endpoint POST (Création de checkout)
+    log("3. Test de l'endpoint POST (création de paiement)", "En cours...", "loading");
+    try {
+      const res = await fetch(`${API_BASE}/api/create-checkout`, {
         method: 'POST',
+        mode: 'cors',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ orderData })
+        body: JSON.stringify({ amount: 1.00, cart: [{name: "Test", qty: 1}], checkout_reference: "TEST-DEBUG" })
       });
       
-      // Vérification de l'état de la réponse
-      if (!encryptRes.ok) {
-        throw new Error(`Le serveur a répondu avec le code HTTP ${encryptRes.status}. Vérifiez que l'API est bien déployée.`);
-      }
-
-      const encryptData = await encryptRes.json();
-      if (encryptData.error) throw new Error("Le serveur a renvoyé une erreur : " + encryptData.error);
-
-      const encryptedString = encryptData.encryptedData;
-
-      // 2. Génération du QR Code
-      const qrDataUrl = await QRCode.toDataURL(encryptedString, {
-        width: 400, margin: 2, errorCorrectionLevel: 'M', version: 40
-      });
-
-      // 3. Création du PDF
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF('p', 'mm', 'a4');
-      
-      doc.setFontSize(22);
-      doc.text("Bon de Retrait - Buvette MDL", 105, 30, { align: "center" });
-      doc.setFontSize(14);
-      doc.text(`Commande : ${orderRef}`, 20, 50);
-      doc.text(`Date : ${new Date().toLocaleString('fr-FR')}`, 20, 60);
-      doc.text(`Total payé : ${totalPaid} €`, 20, 70);
-      
-      doc.setFontSize(12);
-      doc.text("Détail de la commande :", 20, 85);
-      let yPos = 95;
-      cartData.forEach(item => {
-        doc.text(`- ${item.qty} x ${item.name}`, 25, yPos);
-        yPos += 8;
-      });
-
-      doc.setFontSize(10);
-      doc.text("Présentez ce QR Code à la caisse pour retirer votre commande :", 105, 130, { align: "center" });
-      doc.addImage(qrDataUrl, 'PNG', 55, 140, 100, 100);
-      doc.setFontSize(9);
-      doc.setTextColor(150);
-      doc.text("Ce QR Code contient les données chiffrées de votre commande.", 105, 260, { align: "center" });
-      
-      doc.save(`Bon_Retrait_${orderRef}.pdf`);
+      const text = await res.text();
+      log("   - Statut HTTP", `${res.status} ${res.statusText}`, res.ok ? "success" : "error");
+      log("   - Contenu de la réponse", text.substring(0, 300) + (text.length > 300 ? "..." : ""), res.ok ? "success" : "error");
       
     } catch (err) {
-      // Message d'erreur détaillé pour vous aider à comprendre
-      alert("Impossible de générer le PDF.\n\nDétail de l'erreur : " + err.message + "\n\nVérifiez que l'URL de l'API est correcte et que le serveur Vercel est bien déployé.");
+      log("   - ÉCHEC", `NetworkError: ${err.message}`, "error");
     }
-  }
 
-  // ============================================================
-  // GESTION DE L'INTERFACE
-  // ============================================================
-  function showSuccess(msg) {
-    loadingState.classList.add('hidden');
-    resultState.classList.remove('hidden');
-    statusIcon.textContent = "✅";
-    titleEl.textContent = "Paiement Réussi";
-    titleEl.style.color = "var(--success)";
-    statusEl.textContent = msg;
-    statusEl.className = "status-text success";
-    downloadBtn.classList.remove('hidden');
-    downloadBtn.onclick = generatePDF;
-    testBtn.classList.add('hidden');
-  }
-
-  function showError(msg) {
-    loadingState.classList.add('hidden');
-    resultState.classList.remove('hidden');
-    statusIcon.textContent = "⚠️";
-    titleEl.textContent = "Attention";
-    titleEl.style.color = "var(--danger)";
-    statusEl.textContent = msg;
-    statusEl.className = "status-text error";
-    downloadBtn.classList.add('hidden');
-    testBtn.classList.remove('hidden');
-    testBtn.textContent = "🧪 Simuler le paiement et télécharger";
-    testBtn.onclick = () => {
-      showSuccess("Paiement simulé avec succès (Mode Test). Vous pouvez télécharger votre bon.");
-    };
-  }
-
-  window.addEventListener('DOMContentLoaded', () => {
-    if (cartData.length === 0) {
-      showError("Aucune donnée de commande trouvée. Le panier est vide.");
-    } else {
-      verifyPayment();
+    // TEST 4 : Test de l'endpoint POST (Chiffrement)
+    log("4. Test de l'endpoint POST (chiffrement du ticket)", "En cours...", "loading");
+    try {
+      const res = await fetch(`${API_BASE}/api/encrypt-ticket`, {
+        method: 'POST',
+        mode: 'cors',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ orderData: { test: "debug" } })
+      });
+      
+      const text = await res.text();
+      log("   - Statut HTTP", `${res.status} ${res.statusText}`, res.ok ? "success" : "error");
+      log("   - Contenu de la réponse", text.substring(0, 300) + (text.length > 300 ? "..." : ""), res.ok ? "success" : "error");
+      
+    } catch (err) {
+      log("   - ÉCHEC", `NetworkError: ${err.message}`, "error");
     }
-  });
+
+    // TEST 5 : Test d'une requête externe (pour vérifier que le réseau fonctionne)
+    log("5. Test réseau (requête vers une API publique)", "En cours...", "loading");
+    try {
+      const res = await fetch('https://api.github.com/zen');
+      const text = await res.text();
+      log("   - Résultat", `Succès : ${text}`, "success");
+      log("   - Conclusion", "Le réseau de votre navigateur fonctionne.", "success");
+    } catch (err) {
+      log("   - ÉCHEC", `Le réseau de votre navigateur est bloqué : ${err.message}`, "error");
+    }
+
+    // TEST 6 : Vérification de l'origine (CORS)
+    log("6. Origine de la page actuelle", window.location.origin, "info");
+    log("   - Note", "Le serveur Vercel doit autoriser cette origine dans ses en-têtes CORS. Si l'origine n'est pas autorisée, vous verrez une erreur CORS dans la console (F12).", "info");
+
+    runBtn.disabled = false;
+    runBtn.textContent = "Relancer tous les tests";
+  }
+
+  // Lancer automatiquement au chargement
+  window.addEventListener('DOMContentLoaded', runTests);
 </script>
 </body>
 </html>
