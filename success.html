@@ -5,139 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Paiement — Buvette MDL</title>
   
-  <!-- Bibliothèques pour QR Code et PDF -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   
   <style>
     :root {
-      --primary: #3b82f6;
-      --primary-dark: #1d4ed8;
-      --danger: #ef4444;
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --gray: #6b7280;
-      --light: #f9fafb;
-      --dark: #1f2937;
-      --card-bg: #fffbeb;
-      --card-border: #fde047;
+      --primary: #3b82f6; --primary-dark: #1d4ed8; --danger: #ef4444;
+      --success: #22c55e; --warning: #f59e0b; --gray: #6b7280;
+      --light: #f9fafb; --dark: #1f2937;
       --shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1);
-      --font: system-ui, -apple-system, sans-serif;
     }
-    
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    
     html, body {
-      min-height: 100vh;
-      min-height: 100dvh;
-      font-family: var(--font);
-      background: var(--light);
-      color: var(--dark);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
-               max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      min-height: 100vh; min-height: 100dvh; font-family: system-ui, -apple-system, sans-serif;
+      background: var(--light); color: var(--dark); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 20px;
     }
-    
-    .card {
-      background: white;
-      padding: clamp(1.5rem, 4vw, 2.5rem);
-      border-radius: 12px;
-      box-shadow: var(--shadow);
-      text-align: center;
-      max-width: 500px;
-      width: 100%;
-      margin: auto 0;
-    }
-    
-    .status-icon {
-      font-size: 4rem;
-      margin-bottom: 1rem;
-      display: inline-block;
-      line-height: 1;
-    }
-    
-    h1 {
-      font-size: clamp(1.4rem, 2vw + 1rem, 1.8rem);
-      font-weight: 700;
-      color: var(--primary);
-      margin-bottom: 0.5rem;
-    }
-    
-    .status-text {
-      font-size: clamp(0.95rem, 1.2vw + 0.5rem, 1.1rem);
-      color: var(--gray);
-      margin-bottom: 2rem;
-      line-height: 1.5;
-    }
-    
+    .card { background: white; padding: clamp(1.5rem, 4vw, 2.5rem); border-radius: 12px; box-shadow: var(--shadow); text-align: center; max-width: 500px; width: 100%; margin: auto 0; }
+    .status-icon { font-size: 4rem; margin-bottom: 1rem; display: inline-block; line-height: 1; }
+    h1 { font-size: clamp(1.4rem, 2vw + 1rem, 1.8rem); font-weight: 700; color: var(--primary); margin-bottom: 0.5rem; }
+    .status-text { font-size: clamp(0.95rem, 1.2vw + 0.5rem, 1.1rem); color: var(--gray); margin-bottom: 2rem; line-height: 1.5; }
     .status-text.error { color: var(--danger); }
     .status-text.success { color: var(--success); }
-    
-    .spinner {
-      border: 4px solid #f3f3f3;
-      border-top: 4px solid var(--primary);
-      border-radius: 50%;
-      width: 40px;
-      height: 40px;
-      animation: spin 1s linear infinite;
-      margin: 0 auto 1.5rem;
-    }
-    
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-    
-    .actions {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-    
-    .btn {
-      padding: 14px 24px;
-      border-radius: 8px;
-      border: none;
-      cursor: pointer;
-      font-size: 1rem;
-      font-weight: 700;
-      width: 100%;
-      transition: all 0.2s ease;
-      font-family: inherit;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-    
+    .spinner { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 1.5rem; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .actions { display: flex; flex-direction: column; gap: 0.75rem; }
+    .btn { padding: 14px 24px; border-radius: 8px; border: none; cursor: pointer; font-size: 1rem; font-weight: 700; width: 100%; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 8px; }
     .btn:active { transform: scale(0.98); }
-    
-    .btn-success {
-      background: var(--success);
-      color: white;
-    }
-    .btn-success:hover:not(:disabled) { background: #16a34a; }
-    
-    .btn-warning {
-      background: var(--warning);
-      color: white;
-    }
-    .btn-warning:hover:not(:disabled) { background: #d97706; }
-    
-    .btn-outline {
-      background: transparent;
-      color: var(--gray);
-      border: 1px solid var(--gray);
-      font-weight: 500;
-      font-size: 0.9rem;
-      padding: 10px;
-      margin-top: 1rem;
-    }
-    .btn-outline:hover { background: var(--light); color: var(--dark); }
-    
+    .btn-success { background: var(--success); color: white; }
+    .btn-warning { background: var(--warning); color: white; }
+    .btn-outline { background: transparent; color: var(--gray); border: 1px solid var(--gray); font-weight: 500; font-size: 0.9rem; padding: 10px; margin-top: 1rem; text-decoration: none; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -147,7 +44,7 @@
   <div id="loading-state">
     <div class="spinner"></div>
     <h1>Vérification en cours...</h1>
-    <p class="status-text">Veuillez patienter pendant que nous vérifions votre paiement auprès de SumUp.</p>
+    <p class="status-text">Veuillez patienter pendant que nous vérifions votre paiement.</p>
   </div>
   
   <div id="result-state" class="hidden">
@@ -165,7 +62,7 @@
 </div>
 
 <script>
-  // Configuration de l'URL de votre API (Vercel)
+  // ⚠️ REMPLACEZ CETTE URL PAR CELLE DE VOTRE PROJET VERCEL
   const API_BASE = "https://refreshment-nu.vercel.app";
   
   const loadingState = document.getElementById('loading-state');
@@ -176,13 +73,12 @@
   const downloadBtn = document.getElementById('download-btn');
   const testBtn = document.getElementById('test-btn');
 
-  // Récupération des données de la commande depuis le localStorage
   const cartData = JSON.parse(localStorage.getItem('current_order_cart') || '[]');
   const orderRef = localStorage.getItem('current_order_ref') || 'MDL-UNKNOWN';
   const totalPaid = localStorage.getItem('current_order_total') || '0.00';
 
   // ============================================================
-  // 1. VÉRIFICATION DU PAIEMENT
+  // VÉRIFICATION DU PAIEMENT
   // ============================================================
   async function verifyPayment() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -196,20 +92,18 @@
     try {
       const res = await fetch(`${API_BASE}/api/create-checkout?checkout_id=${checkoutId}`);
       const data = await res.json();
-
       if (data.status === 'PAID') {
         showSuccess("Paiement confirmé ! Votre commande est validée.");
       } else {
         showError(`Le paiement n'est pas validé (Statut : ${data.status}).`);
       }
     } catch (err) {
-      console.error(err);
       showError("Erreur lors de la vérification. Utilisez le bouton de test pour simuler un paiement.");
     }
   }
 
   // ============================================================
-  // 2. GÉNÉRATION DU PDF AVEC LE QR CODE DE LA COMMANDE (ENCRYPTÉ)
+  // GÉNÉRATION DU PDF AVEC QR CODE CHIFFRÉ
   // ============================================================
   async function generatePDF() {
     try {
@@ -220,33 +114,34 @@
         timestamp: new Date().toISOString()
       };
 
-      // 1. Demander le chiffrement des données de la commande au backend sécurisé
+      // 1. Appel au backend pour chiffrer les données
       const encryptRes = await fetch(`${API_BASE}/api/encrypt-ticket`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ orderData })
       });
       
+      // Vérification de l'état de la réponse
+      if (!encryptRes.ok) {
+        throw new Error(`Le serveur a répondu avec le code HTTP ${encryptRes.status}. Vérifiez que l'API est bien déployée.`);
+      }
+
       const encryptData = await encryptRes.json();
-      if (encryptData.error) throw new Error(encryptData.error);
+      if (encryptData.error) throw new Error("Le serveur a renvoyé une erreur : " + encryptData.error);
 
       const encryptedString = encryptData.encryptedData;
 
-      // 2. Générer le QR Code à partir de la chaîne chiffrée
+      // 2. Génération du QR Code
       const qrDataUrl = await QRCode.toDataURL(encryptedString, {
-        width: 400,
-        margin: 2,
-        errorCorrectionLevel: 'M',
-        version: 40
+        width: 400, margin: 2, errorCorrectionLevel: 'M', version: 40
       });
 
-      // 3. Créer le PDF
+      // 3. Création du PDF
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF('p', 'mm', 'a4');
       
       doc.setFontSize(22);
       doc.text("Bon de Retrait - Buvette MDL", 105, 30, { align: "center" });
-      
       doc.setFontSize(14);
       doc.text(`Commande : ${orderRef}`, 20, 50);
       doc.text(`Date : ${new Date().toLocaleString('fr-FR')}`, 20, 60);
@@ -262,9 +157,7 @@
 
       doc.setFontSize(10);
       doc.text("Présentez ce QR Code à la caisse pour retirer votre commande :", 105, 130, { align: "center" });
-      
       doc.addImage(qrDataUrl, 'PNG', 55, 140, 100, 100);
-
       doc.setFontSize(9);
       doc.setTextColor(150);
       doc.text("Ce QR Code contient les données chiffrées de votre commande.", 105, 260, { align: "center" });
@@ -272,53 +165,43 @@
       doc.save(`Bon_Retrait_${orderRef}.pdf`);
       
     } catch (err) {
-      alert("Erreur lors de la génération du PDF : " + err.message);
+      // Message d'erreur détaillé pour vous aider à comprendre
+      alert("Impossible de générer le PDF.\n\nDétail de l'erreur : " + err.message + "\n\nVérifiez que l'URL de l'API est correcte et que le serveur Vercel est bien déployé.");
     }
   }
 
   // ============================================================
-  // 3. GESTION DE L'INTERFACE
+  // GESTION DE L'INTERFACE
   // ============================================================
   function showSuccess(msg) {
     loadingState.classList.add('hidden');
     resultState.classList.remove('hidden');
-    
     statusIcon.textContent = "✅";
     titleEl.textContent = "Paiement Réussi";
     titleEl.style.color = "var(--success)";
     statusEl.textContent = msg;
     statusEl.className = "status-text success";
-    
-    // Afficher le bouton de téléchargement
     downloadBtn.classList.remove('hidden');
     downloadBtn.onclick = generatePDF;
-    
-    // Le bouton de test disparaît car le paiement est validé
     testBtn.classList.add('hidden');
   }
 
   function showError(msg) {
     loadingState.classList.add('hidden');
     resultState.classList.remove('hidden');
-    
     statusIcon.textContent = "⚠️";
     titleEl.textContent = "Attention";
     titleEl.style.color = "var(--danger)";
     statusEl.textContent = msg;
     statusEl.className = "status-text error";
-    
-    // Cacher le bouton PDF réel, afficher le bouton de test
     downloadBtn.classList.add('hidden');
     testBtn.classList.remove('hidden');
     testBtn.textContent = "🧪 Simuler le paiement et télécharger";
-    
-    // Le bouton de test simule le succès
     testBtn.onclick = () => {
       showSuccess("Paiement simulé avec succès (Mode Test). Vous pouvez télécharger votre bon.");
     };
   }
 
-  // Lancement
   window.addEventListener('DOMContentLoaded', () => {
     if (cartData.length === 0) {
       showError("Aucune donnée de commande trouvée. Le panier est vide.");
