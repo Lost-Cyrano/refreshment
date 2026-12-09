@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Paiement — Buvette MDL</title>
   
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <!-- On garde jsPDF en balise classique car il s'attache à window -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   
   <style>
@@ -61,8 +61,10 @@
   </div>
 </div>
 
-<script>
-  // ⚠️ REMPLACEZ CETTE URL PAR CELLE DE VOTRE PROJET VERCEL
+<script type="module">
+  // Import dynamique de la bibliothèque QRCode (résout le problème de "not defined")
+  import QRCode from 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js';
+
   const API_BASE = "https://refreshment-nu.vercel.app";
   
   const loadingState = document.getElementById('loading-state');
@@ -77,9 +79,6 @@
   const orderRef = localStorage.getItem('current_order_ref') || 'MDL-UNKNOWN';
   const totalPaid = localStorage.getItem('current_order_total') || '0.00';
 
-  // ============================================================
-  // VÉRIFICATION DU PAIEMENT
-  // ============================================================
   async function verifyPayment() {
     const urlParams = new URLSearchParams(window.location.search);
     const checkoutId = localStorage.getItem('sumup_checkout_id') || urlParams.get('checkout_id');
@@ -102,9 +101,6 @@
     }
   }
 
-  // ============================================================
-  // GÉNÉRATION DU PDF AVEC QR CODE CHIFFRÉ
-  // ============================================================
   async function generatePDF() {
     try {
       const orderData = {
@@ -114,16 +110,15 @@
         timestamp: new Date().toISOString()
       };
 
-      // 1. Appel au backend pour chiffrer les données
       const encryptRes = await fetch(`${API_BASE}/api/encrypt-ticket`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ orderData })
       });
       
-      // Vérification de l'état de la réponse
       if (!encryptRes.ok) {
-        throw new Error(`Le serveur a répondu avec le code HTTP ${encryptRes.status}. Vérifiez que l'API est bien déployée.`);
+        const text = await encryptRes.text();
+        throw new Error(`L'API a répondu avec le code ${encryptRes.status}. Réponse : ${text.substring(0, 100)}...`);
       }
 
       const encryptData = await encryptRes.json();
@@ -131,12 +126,11 @@
 
       const encryptedString = encryptData.encryptedData;
 
-      // 2. Génération du QR Code
+      // Utilisation de QRCode importé
       const qrDataUrl = await QRCode.toDataURL(encryptedString, {
         width: 400, margin: 2, errorCorrectionLevel: 'M', version: 40
       });
 
-      // 3. Création du PDF
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF('p', 'mm', 'a4');
       
@@ -165,14 +159,10 @@
       doc.save(`Bon_Retrait_${orderRef}.pdf`);
       
     } catch (err) {
-      // Message d'erreur détaillé pour vous aider à comprendre
-      alert("Impossible de générer le PDF.\n\nDétail de l'erreur : " + err.message + "\n\nVérifiez que l'URL de l'API est correcte et que le serveur Vercel est bien déployé.");
+      alert("Impossible de générer le PDF.\n\nDétail de l'erreur : " + err.message);
     }
   }
 
-  // ============================================================
-  // GESTION DE L'INTERFACE
-  // ============================================================
   function showSuccess(msg) {
     loadingState.classList.add('hidden');
     resultState.classList.remove('hidden');
