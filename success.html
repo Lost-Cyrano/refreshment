@@ -157,7 +157,7 @@
     
     <div class="actions">
       <button id="download-btn" class="btn btn-success">📥 Télécharger le bon de retrait (PDF)</button>
-      <button id="test-btn" class="btn btn-warning">🧪 Télécharger le ticket de test (JSON)</button>
+      <button id="test-btn" class="btn btn-warning">🧪 Simuler le paiement et télécharger</button>
     </div>
     
     <a href="/" class="btn btn-outline">← Retour à la boutique</a>
@@ -204,14 +204,14 @@
       }
     } catch (err) {
       console.error(err);
-      showError("Erreur lors de la vérification. Utilisez le bouton de test si vous avez payé.");
+      showError("Erreur lors de la vérification. Utilisez le bouton de test pour simuler un paiement.");
     }
   }
 
   // ============================================================
-  // 2. TÉLÉCHARGEMENT DU PDF RÉEL (CHIFFRÉ)
+  // 2. GÉNÉRATION DU PDF AVEC LE QR CODE DE LA COMMANDE (ENCRYPTÉ)
   // ============================================================
-  async function downloadRealPDF() {
+  async function generatePDF() {
     try {
       const orderData = {
         orderNumber: orderRef,
@@ -220,7 +220,7 @@
         timestamp: new Date().toISOString()
       };
 
-      // Demander le chiffrement au backend sécurisé (Vercel)
+      // 1. Demander le chiffrement des données de la commande au backend sécurisé
       const encryptRes = await fetch(`${API_BASE}/api/encrypt-ticket`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -232,7 +232,7 @@
 
       const encryptedString = encryptData.encryptedData;
 
-      // Générer le QR Code
+      // 2. Générer le QR Code à partir de la chaîne chiffrée
       const qrDataUrl = await QRCode.toDataURL(encryptedString, {
         width: 400,
         margin: 2,
@@ -240,7 +240,7 @@
         version: 40
       });
 
-      // Créer le PDF
+      // 3. Créer le PDF
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF('p', 'mm', 'a4');
       
@@ -277,20 +277,7 @@
   }
 
   // ============================================================
-  // 3. TÉLÉCHARGEMENT DU FICHIER JSON D'EXEMPLE (MODE TEST)
-  // ============================================================
-  function downloadTestJSON() {
-    // On crée un lien vers le fichier stocké dans /products/exemple.json
-    const link = document.createElement('a');
-    link.href = './products/exemple.json';
-    link.download = 'ticket-exemple.json';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }
-
-  // ============================================================
-  // 4. GESTION DE L'INTERFACE
+  // 3. GESTION DE L'INTERFACE
   // ============================================================
   function showSuccess(msg) {
     loadingState.classList.add('hidden');
@@ -302,11 +289,11 @@
     statusEl.textContent = msg;
     statusEl.className = "status-text success";
     
-    // Afficher le bouton PDF réel
+    // Afficher le bouton de téléchargement
     downloadBtn.classList.remove('hidden');
-    downloadBtn.onclick = downloadRealPDF;
+    downloadBtn.onclick = generatePDF;
     
-    // Cacher le bouton de test (puisque le vrai paiement a fonctionné)
+    // Le bouton de test disparaît car le paiement est validé
     testBtn.classList.add('hidden');
   }
 
@@ -323,8 +310,12 @@
     // Cacher le bouton PDF réel, afficher le bouton de test
     downloadBtn.classList.add('hidden');
     testBtn.classList.remove('hidden');
-    testBtn.textContent = "🧪 Télécharger le ticket de test (JSON)";
-    testBtn.onclick = downloadTestJSON;
+    testBtn.textContent = "🧪 Simuler le paiement et télécharger";
+    
+    // Le bouton de test simule le succès
+    testBtn.onclick = () => {
+      showSuccess("Paiement simulé avec succès (Mode Test). Vous pouvez télécharger votre bon.");
+    };
   }
 
   // Lancement
