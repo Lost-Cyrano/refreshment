@@ -7,250 +7,71 @@
     <title>Connexion — Buvette MDL</title>
     <style>
         :root {
-            /* Thème clair - Harmonisé avec la boutique */
-            --bg: #f9fafb;
-            --card: #ffffff;
-            --field: #f3f4f6;
-            --field-focus: #ffffff;
-            --border: #e5e7eb;
-            --text: #1f2937;
-            --text-muted: #6b7280;
-            
-            /* Couleurs de la boutique */
-            --primary: #3b82f6;
-            --primary-hover: #2563eb;
-            --primary-text: #ffffff;
-            --success: #22c55e;
-            
-            --error: #ef4444;
-            --warning: #f59e0b;
-            
-            --radius: 12px;
-            --font: system-ui, -apple-system, sans-serif;
+            --bg: #f9fafb; --card: #ffffff; --field: #f3f4f6; --field-focus: #ffffff;
+            --border: #e5e7eb; --text: #1f2937; --text-muted: #6b7280;
+            --primary: #3b82f6; --primary-hover: #2563eb; --primary-text: #ffffff;
+            --success: #22c55e; --error: #ef4444; --warning: #f59e0b;
+            --radius: 12px; --font: system-ui, -apple-system, sans-serif;
             --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
         }
-
         @media (prefers-color-scheme: dark) {
             :root {
-                --bg: #111827;
-                --card: #1f2937;
-                --field: #374151;
-                --field-focus: #4b5563;
-                --border: #4b5563;
-                --text: #f9fafb;
-                --text-muted: #9ca3af;
-                
-                --primary: #3b82f6;
-                --primary-hover: #60a5fa;
-                --primary-text: #ffffff;
-                --success: #22c55e;
-                
-                --error: #f87171;
-                --warning: #fbbf24;
+                --bg: #111827; --card: #1f2937; --field: #374151; --field-focus: #4b5563;
+                --border: #4b5563; --text: #f9fafb; --text-muted: #9ca3af;
+                --primary: #3b82f6; --primary-hover: #60a5fa; --primary-text: #ffffff;
+                --success: #22c55e; --error: #f87171; --warning: #fbbf24;
                 --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
             }
         }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            -webkit-tap-highlight-color: transparent;
-        }
-
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
         html, body {
-            min-height: 100vh;
-            min-height: 100dvh;
-            background: var(--bg);
-            color: var(--text);
-            font-family: var(--font);
-            font-size: clamp(14px, 1vw + 12px, 16px);
-            line-height: 1.5;
+            min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--text);
+            font-family: var(--font); font-size: clamp(14px, 1vw + 12px, 16px); line-height: 1.5;
             -webkit-font-smoothing: antialiased;
         }
-
         body {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
             padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
                      max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
             gap: 1rem;
         }
-
         .container {
-            width: 100%;
-            max-width: 28rem;
-            background: var(--card);
-            border-radius: var(--radius);
-            padding: clamp(1.5rem, 4vw, 2.5rem);
-            box-shadow: var(--shadow);
-            margin: auto 0;
+            width: 100%; max-width: 28rem; background: var(--card); border-radius: var(--radius);
+            padding: clamp(1.5rem, 4vw, 2.5rem); box-shadow: var(--shadow); margin: auto 0;
         }
-
-        h1 {
-            font-size: clamp(1.4rem, 2vw + 1rem, 1.75rem);
-            font-weight: 700;
-            text-align: center;
-            margin-bottom: 0.5rem;
-            color: var(--primary);
+        h1 { font-size: clamp(1.4rem, 2vw + 1rem, 1.75rem); font-weight: 700; text-align: center; margin-bottom: 0.5rem; color: var(--primary); }
+        .subtitle { text-align: center; color: var(--text-muted); font-size: 0.9em; margin-bottom: 2rem; }
+        form { display: flex; flex-direction: column; gap: 1.25rem; }
+        .field { display: flex; flex-direction: column; gap: 0.5rem; }
+        label { font-size: 0.85em; color: var(--text-muted); font-weight: 600; margin-left: 2px; }
+        input[type="email"], input[type="password"] {
+            font-family: inherit; font-size: 16px; width: 100%; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--field); color: var(--text);
+            padding: 0.85rem 1rem; transition: all .2s ease; outline: none;
         }
-        
-        .subtitle {
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 0.9em;
-            margin-bottom: 2rem;
-        }
-
-        form {
-            display: flex;
-            flex-direction: column;
-            gap: 1.25rem;
-        }
-
-        .field {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-
-        label {
-            font-size: 0.85em;
-            color: var(--text-muted);
-            font-weight: 600;
-            margin-left: 2px;
-        }
-
-        input[type="email"],
-        input[type="password"] {
-            font-family: inherit;
-            font-size: 16px; /* Evite le zoom iOS */
-            width: 100%;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background: var(--field);
-            color: var(--text);
-            padding: 0.85rem 1rem;
-            transition: all .2s ease;
-            outline: none;
-        }
-
-        input:focus {
-            border-color: var(--primary);
-            background: var(--field-focus);
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
-        }
-
+        input:focus { border-color: var(--primary); background: var(--field-focus); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
         button {
-            font-family: inherit;
-            font-size: 1.05em;
-            width: 100%;
-            border-radius: 8px;
-            border: none;
-            background: var(--primary);
-            color: var(--primary-text);
-            font-weight: 700;
-            cursor: pointer;
-            padding: 0.9rem;
-            margin-top: 0.5rem;
-            transition: all .2s ease;
+            font-family: inherit; font-size: 1.05em; width: 100%; border-radius: 8px; border: none;
+            background: var(--primary); color: var(--primary-text); font-weight: 700; cursor: pointer;
+            padding: 0.9rem; margin-top: 0.5rem; transition: all .2s ease;
         }
-
-        button:hover:not(:disabled) {
-            background: var(--primary-hover);
-            transform: translateY(-1px);
-        }
+        button:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); }
+        button:active:not(:disabled) { transform: translateY(1px); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .error { color: var(--error); font-size: 0.8em; min-height: 1em; margin-top: -4px; }
+        .message { font-size: 0.9em; text-align: center; min-height: 1.2em; margin-bottom: 0.5rem; font-weight: 500; }
+        .message.error { color: var(--error); }
+        .message.warning { color: var(--warning); padding: 1rem; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.2); border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.85em; text-align: left; }
+        .links { margin-top: 2rem; display: flex; flex-direction: column; gap: 0.75rem; text-align: center; font-size: 0.9em; }
+        .links a { color: var(--text-muted); text-decoration: none; transition: color .15s; font-weight: 500; }
+        .links a:hover { color: var(--primary); }
+        .footer { width: 100%; text-align: center; color: var(--text-muted); font-size: 0.75em; padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); opacity: 0.7; user-select: none; }
         
-        button:active:not(:disabled) {
-            transform: translateY(1px);
-        }
-
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .error {
-            color: var(--error);
-            font-size: 0.8em;
-            min-height: 1em;
-            margin-top: -4px;
-        }
-
-        .message {
-            font-size: 0.9em;
-            text-align: center;
-            min-height: 1.2em;
-            margin-bottom: 0.5rem;
-            font-weight: 500;
-        }
-
-        .message.error {
-            color: var(--error);
-        }
-
-        .message.warning {
-            color: var(--warning);
-            padding: 1rem;
-            background: rgba(245, 158, 11, 0.1);
-            border: 1px solid rgba(245, 158, 11, 0.2);
-            border-radius: 8px;
-            margin-bottom: 1.5rem;
-            font-size: 0.85em;
-            text-align: left;
-        }
-
-        .links {
-            margin-top: 2rem;
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-            text-align: center;
-            font-size: 0.9em;
-        }
-
-        .links a {
-            color: var(--text-muted);
-            text-decoration: none;
-            transition: color .15s;
-            font-weight: 500;
-        }
-
-        .links a:hover {
-            color: var(--primary);
-        }
-
-        /* Footer discret */
-        .footer {
-            width: 100%;
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 0.75em;
-            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-            opacity: 0.7;
-            user-select: none;
-        }
-
-        /* Paysage mobile */
         @media (max-height: 520px) and (orientation: landscape) {
-            body {
-                justify-content: flex-start;
-            }
-            .container {
-                max-width: 40rem;
-                margin: 0;
-                padding: 1.5rem;
-            }
-            form {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 1rem;
-            }
-            .field-full, button, .message, .links {
-                grid-column: 1 / -1;
-            }
+            body { justify-content: flex-start; }
+            .container { max-width: 40rem; margin: 0; padding: 1.5rem; }
+            form { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+            .field-full, button, .message, .links { grid-column: 1 / -1; }
             h1 { margin-bottom: 0.25rem; }
             .subtitle { margin-bottom: 1rem; }
         }
@@ -258,7 +79,6 @@
 </head>
 <body>
     <main class="container" role="main">
-
         <h1>Connexion</h1>
         <p class="subtitle">Accédez à votre compte MDL pour bénéficier de -20%</p>
 
@@ -272,23 +92,19 @@
                 <input type="email" id="email" name="email" autocomplete="email" inputmode="email" required>
                 <span class="error" id="error-email"></span>
             </div>
-
             <div class="field">
                 <label for="password">Mot de passe</label>
                 <input type="password" id="password" name="password" autocomplete="current-password" required>
                 <span class="error" id="error-password"></span>
             </div>
-
             <div class="message error" id="form-message"></div>
-
             <button type="submit" id="submit-btn">Se connecter</button>
         </form>
 
         <div class="links">
-            <a href="https://account.honore-romane.fr/signup/">Pas encore de compte ? Créer un compte</a>
-            <a href="https://lost-cyrano.github.io/">← Retour à la boutique sans se connecter</a>
+            <!-- Lien retour vers la racine -->
+            <a href="/">← Retour à la boutique</a>
         </div>
-
     </main>
 
     <footer class="footer">
@@ -298,18 +114,10 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
         import {
-            getAuth,
-            signInWithEmailAndPassword,
-            signOut,
-            setPersistence,
-            browserLocalPersistence,
-            onAuthStateChanged
+            getAuth, signInWithEmailAndPassword, signOut, setPersistence,
+            browserLocalPersistence, onAuthStateChanged
         } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
-        import {
-            getFirestore,
-            doc,
-            getDoc
-        } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBulM5-30n3SoH7zT7nxDBvB42Pu4c3qSs",
@@ -329,7 +137,9 @@
 
         const params = new URLSearchParams(window.location.search);
         const redirectParam = params.get('redirect');
-        let redirectUrl = 'https://lost-cyrano.github.io/'; // URL par défaut
+        // Par défaut, retour à la racine du site (index.html)
+        let redirectUrl = window.location.origin; 
+        
         if (redirectParam) {
             try {
                 const parsed = new URL(redirectParam, window.location.origin);
@@ -359,16 +169,8 @@
             }
         });
 
-        function setError(id, msg) {
-            document.getElementById('error-' + id).textContent = msg || '';
-        }
-
-        function clearMessages() {
-            setError('email', '');
-            setError('password', '');
-            formMessage.textContent = '';
-            formMessage.className = 'message error';
-        }
+        function setError(id, msg) { document.getElementById('error-' + id).textContent = msg || ''; }
+        function clearMessages() { setError('email', ''); setError('password', ''); formMessage.textContent = ''; formMessage.className = 'message error'; }
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -378,14 +180,8 @@
             const password = document.getElementById('password').value;
 
             let valid = true;
-            if (!email) {
-                setError('email', 'Adresse mail requise.');
-                valid = false;
-            }
-            if (!password) {
-                setError('password', 'Mot de passe requis.');
-                valid = false;
-            }
+            if (!email) { setError('email', 'Adresse mail requise.'); valid = false; }
+            if (!password) { setError('password', 'Mot de passe requis.'); valid = false; }
             if (!valid) return;
 
             submitBtn.disabled = true;
@@ -394,8 +190,8 @@
             try {
                 const cred = await signInWithEmailAndPassword(auth, email, password);
                 const uid = cred.user.uid;
-
                 const snap = await getDoc(doc(db, 'users', uid));
+                
                 if (!snap.exists()) {
                     await signOut(auth);
                     formMessage.textContent = 'Profil introuvable. Contactez un administrateur.';
@@ -408,9 +204,7 @@
                     formMessage.textContent = 'Votre compte est en attente de validation par un administrateur.';
                     return;
                 }
-
                 window.location.replace(redirectUrl);
-
             } catch (err) {
                 console.error(err);
                 const map = {
