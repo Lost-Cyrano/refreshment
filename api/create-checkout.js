@@ -1,18 +1,22 @@
 import crypto from 'crypto';
 
 export default async function handler(req, res) {
+  // Gestion des CORS pour autoriser GitHub Pages à communiquer avec Vercel
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
 
+  // Récupération des variables d'environnement
   const SUMUP_API_KEY = process.env.SUMUP_API_KEY;
-  const MERCHANT_CODE = process.env.SUMUP_MERCHANT_CODE || 'MGVVEZE3';
-  const SECRET_KEY = process.env.MDL_SECRET_KEY; // Clé de chiffrement stockée sur Vercel
+  const MERCHANT_CODE = process.env.SUMUP_MERCHANT_CODE;
+  const SECRET_KEY = process.env.MDL_SECRET_KEY; // Doit faire 32 caractères
 
-  // --- NOUVEL ENDPOINT : CHIFFREMENT DES DONNÉES DU QR CODE ---
-  if (req.method === 'POST' && req.url.includes('/api/encrypt-ticket')) {
+  // ============================================================
+  // ROUTE 1 : CHIFFREMENT DES DONNÉES POUR LE QR CODE
+  // ============================================================
+  if (req.method === 'POST' && req.url.includes('/encrypt-ticket')) {
     const { orderData } = req.body;
     if (!orderData) return res.status(400).json({ error: 'Données manquantes' });
     if (!SECRET_KEY) return res.status(500).json({ error: 'Clé de chiffrement non configurée' });
@@ -27,7 +31,7 @@ export default async function handler(req, res) {
       encrypted += cipher.final('base64');
       const authTag = cipher.getAuthTag().toString('base64');
 
-      // Format final : IV + Tag + Données (tout en Base64 pour le QR Code)
+      // Format final : IV.Tag.Données (tout en Base64)
       const combined = `${iv.toString('base64')}.${authTag}.${encrypted}`;
       
       return res.status(200).json({ encryptedData: combined });
@@ -36,7 +40,9 @@ export default async function handler(req, res) {
     }
   }
 
-  // --- VÉRIFICATION DU PAIEMENT (GET) ---
+  // ============================================================
+  // ROUTE 2 : VÉRIFICATION DU PAIEMENT SUMUP (GET)
+  // ============================================================
   if (req.method === 'GET') {
     const { checkout_id } = req.query;
     if (!checkout_id) return res.status(400).json({ error: 'checkout_id requis' });
@@ -46,14 +52,21 @@ export default async function handler(req, res) {
         headers: { 'Authorization': `Bearer ${SUMUP_API_KEY}` }
       });
       const data = await response.json();
-      return res.status(200).json({ status: data.status, amount: data.amount });
+      
+      return res.status(200).json({ 
+        status: data.status, 
+        amount: data.amount,
+        checkout_reference: data.checkout_reference 
+      });
     } catch (error) {
       return res.status(500).json({ error: 'Erreur vérification SumUp', details: error.message });
     }
   }
 
-  // --- CRÉATION DU PAIEMENT (POST) ---
-  if (req.method === 'POST' && !req.url.includes('/api/encrypt-ticket')) {
+  // ============================================================
+  // ROUTE 3 : CRÉATION DU PAIEMENT SUMUP (POST)
+  // ============================================================
+  if (req.method === 'POST' && !req.url.includes('/encrypt-ticket')) {
     const { amount, cart, checkout_reference } = req.body;
     if (!amount || amount <= 0) return res.status(400).json({ error: 'Montant invalide' });
 
@@ -71,11 +84,12 @@ export default async function handler(req, res) {
           merchant_code: MERCHANT_CODE,
           description: `Commande MDL - ${cart.map(i => `${i.qty}x ${i.name}`).join(', ')}`,
           hosted_checkout: { enabled: true },
-          redirect_url: `https://lost-cyrano.github.io/success.html?ref=${checkout_reference}`
+          redirect_url: `https://refreshment-nu.vercel.app/success.html?ref=${checkout_reference}`
         })
       });
 
       const data = await response.json();
+      
       if (data.hosted_checkout_url) {
         return res.status(200).json({ url: data.hosted_checkout_url, id: data.id });
       }
