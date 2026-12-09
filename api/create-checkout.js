@@ -1,23 +1,23 @@
 import crypto from 'crypto';
 
 export default async function handler(req, res) {
-  // Gestion des CORS pour autoriser GitHub Pages à communiquer avec Vercel
+  // Gestion des CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-  // Récupération des variables d'environnement
   const SUMUP_API_KEY = process.env.SUMUP_API_KEY;
   const MERCHANT_CODE = process.env.SUMUP_MERCHANT_CODE;
-  const SECRET_KEY = process.env.MDL_SECRET_KEY; // Doit faire 32 caractères
+  const SECRET_KEY = process.env.MDL_SECRET_KEY;
 
   // ============================================================
   // ROUTE 1 : CHIFFREMENT DES DONNÉES POUR LE QR CODE
   // ============================================================
   if (req.method === 'POST' && req.url.includes('/encrypt-ticket')) {
     const { orderData } = req.body;
+    
     if (!orderData) return res.status(400).json({ error: 'Données manquantes' });
     if (!SECRET_KEY) return res.status(500).json({ error: 'Clé de chiffrement non configurée' });
 
