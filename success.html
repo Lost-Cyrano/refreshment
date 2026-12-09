@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Paiement — Buvette MDL</title>
   
-  <!-- Utilisation de la bibliothèque QRCodeJS qui expose bien la variable globalement -->
+  <!-- QRCodeJS pour le QR Code -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- jsPDF pour le PDF -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   
   <style>
@@ -37,8 +38,6 @@
     .btn-warning { background: var(--warning); color: white; }
     .btn-outline { background: transparent; color: var(--gray); border: 1px solid var(--gray); font-weight: 500; font-size: 0.9rem; padding: 10px; margin-top: 1rem; text-decoration: none; }
     .hidden { display: none !important; }
-    
-    /* Conteneur caché pour générer le QR Code temporairement */
     #qrcode-container { display: none; }
   </style>
 </head>
@@ -68,7 +67,26 @@
 <!-- Div caché pour générer le QR Code -->
 <div id="qrcode-container"></div>
 
-<script>
+<script type="module">
+  // Imports Firebase
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
+  import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-database.js";
+
+  // Configuration Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyBulM5-30n3SoH7zT7nxDBvB42Pu4c3qSs",
+    authDomain: "mdl-et-cvl-2027.firebaseapp.com",
+    projectId: "mdl-et-cvl-2027",
+    storageBucket: "mdl-et-cvl-2027.firebasestorage.app",
+    messagingSenderId: "142816093888",
+    appId: "1:142816093888:web:9f7c3632732a526b7c2f25",
+    measurementId: "G-FBKEPBY0CQ",
+    databaseURL: "https://mdl-et-cvl-2027-default-rtdb.europe-west1.firebasedatabase.app/"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
   const API_BASE = "https://refreshment-nu.vercel.app";
   
   const loadingState = document.getElementById('loading-state');
@@ -83,6 +101,36 @@
   const orderRef = localStorage.getItem('current_order_ref') || 'MDL-UNKNOWN';
   const totalPaid = localStorage.getItem('current_order_total') || '0.00';
 
+  // ============================================================
+  // FONCTION POUR SAUVEGARDER DANS FIREBASE
+  // ============================================================
+  async function saveOrderToFirebase() {
+    if (!orderRef || orderRef === 'MDL-UNKNOWN') {
+      console.warn("Pas de numéro de commande valide à sauvegarder.");
+      return;
+    }
+
+    try {
+      const orderRefPath = ref(db, `buvette/commandes/${orderRef}`);
+      const snapshot = await get(orderRefPath);
+
+      if (snapshot.exists()) {
+        console.log(`La commande ${orderRef} existe déjà dans Firebase.`);
+      } else {
+        // On enregistre uniquement le timestamp
+        await set(orderRefPath, {
+          timestamp: Date.now()
+        });
+        console.log(`Commande ${orderRef} enregistrée avec succès dans Firebase.`);
+      }
+    } catch (err) {
+      console.error("Erreur lors de la sauvegarde Firebase :", err);
+    }
+  }
+
+  // ============================================================
+  // VÉRIFICATION DU PAIEMENT
+  // ============================================================
   async function verifyPayment() {
     const urlParams = new URLSearchParams(window.location.search);
     const checkoutId = localStorage.getItem('sumup_checkout_id') || urlParams.get('checkout_id');
@@ -96,6 +144,7 @@
       const res = await fetch(`${API_BASE}/api/create-checkout?checkout_id=${checkoutId}`);
       const data = await res.json();
       if (data.status === 'PAID') {
+        await saveOrderToFirebase(); // Sauvegarde Firebase
         showSuccess("Paiement confirmé ! Votre commande est validée.");
       } else {
         showError(`Le paiement n'est pas validé (Statut : ${data.status}).`);
@@ -105,6 +154,9 @@
     }
   }
 
+  // ============================================================
+  // GÉNÉRATION DU PDF
+  // ============================================================
   async function generatePDF() {
     try {
       const orderData = {
@@ -114,7 +166,6 @@
         timestamp: new Date().toISOString()
       };
 
-      // 1. Récupération de la chaîne chiffrée depuis l'API
       const encryptRes = await fetch(`${API_BASE}/api/encrypt-ticket`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -122,7 +173,6 @@
       });
       
       if (!encryptRes.ok) {
-        const text = await encryptRes.text();
         throw new Error(`L'API a répondu avec le code ${encryptRes.status}.`);
       }
 
@@ -131,29 +181,24 @@
 
       const encryptedString = encryptData.encryptedData;
 
-      // 2. Vérification de la disponibilité de QRCode
       if (typeof QRCode === 'undefined') {
-        throw new Error("La bibliothèque QRCode n'a pas pu être chargée. Vérifiez votre connexion internet et rechargez la page.");
+        throw new Error("La bibliothèque QRCode n'a pas pu être chargée.");
       }
 
-      // 3. Génération du QR Code avec QRCodeJS (qui génère un canvas ou une image)
       const qrContainer = document.getElementById('qrcode-container');
-      qrContainer.innerHTML = ''; // Nettoyage
+      qrContainer.innerHTML = ''; 
 
-      // On crée le QR Code dans le conteneur caché
       new QRCode(qrContainer, {
         text: encryptedString,
         width: 400,
         height: 400,
         colorDark : "#000000",
         colorLight : "#ffffff",
-        correctLevel : QRCode.CorrectLevel.M // Niveau de correction moyen
+        correctLevel : QRCode.CorrectLevel.M
       });
 
-      // On attend un tout petit peu que la librairie génère le canvas
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 150));
 
-      // On récupère l'image générée (canvas ou img)
       let qrDataUrl;
       const canvas = qrContainer.querySelector('canvas');
       const img = qrContainer.querySelector('img');
@@ -166,33 +211,26 @@
         throw new Error("Impossible de générer l'image du QR Code.");
       }
 
-      // 4. Création du PDF
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF('p', 'mm', 'a4');
       
+      // --- 1. Le Titre ---
       doc.setFontSize(22);
       doc.text("Bon de Retrait - Buvette MDL", 105, 30, { align: "center" });
+      
+      // --- 2. Les Informations ---
       doc.setFontSize(14);
       doc.text(`Commande : ${orderRef}`, 20, 50);
       doc.text(`Date : ${new Date().toLocaleString('fr-FR')}`, 20, 60);
-      doc.text(`Total payé : ${totalPaid} €`, 20, 70);
       
-      doc.setFontSize(12);
-      doc.text("Détail de la commande :", 20, 85);
-      let yPos = 95;
-      cartData.forEach(item => {
-        doc.text(`- ${item.qty} x ${item.name}`, 25, yPos);
-        yPos += 8;
-      });
-
+      // --- 3. Le texte du QR Code ---
       doc.setFontSize(10);
       doc.text("Présentez ce QR Code à la caisse pour retirer votre commande :", 105, 130, { align: "center" });
       
+      // --- 4. Le QR Code ---
       doc.addImage(qrDataUrl, 'PNG', 55, 140, 100, 100);
       
-      doc.setFontSize(9);
-      doc.setTextColor(150);
-      doc.text("Ce QR Code contient les données chiffrées de votre commande.", 105, 260, { align: "center" });
+      // (Le reste a été supprimé comme demandé)
       
       doc.save(`Bon_Retrait_${orderRef}.pdf`);
       
@@ -201,6 +239,9 @@
     }
   }
 
+  // ============================================================
+  // GESTION DE L'INTERFACE
+  // ============================================================
   function showSuccess(msg) {
     loadingState.classList.add('hidden');
     resultState.classList.remove('hidden');
@@ -225,7 +266,10 @@
     downloadBtn.classList.add('hidden');
     testBtn.classList.remove('hidden');
     testBtn.textContent = "🧪 Simuler le paiement et télécharger";
-    testBtn.onclick = () => {
+    
+    // Le bouton de test simule le paiement ET sauvegarde dans Firebase
+    testBtn.onclick = async () => {
+      await saveOrderToFirebase(); // Sauvegarde Firebase
       showSuccess("Paiement simulé avec succès (Mode Test). Vous pouvez télécharger votre bon.");
     };
   }
