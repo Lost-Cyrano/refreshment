@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Caisse MDL — Démo locale</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+  <title>Caisse MDL — Buvette</title>
 
   <style>
     :root {
@@ -22,31 +22,11 @@
     * { box-sizing: border-box; margin:0; padding:0; }
     html, body { height: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: var(--light); color: var(--dark); }
 
-    #pin-screen { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; text-align: center; padding: 20px; }
-    #pin-screen.hidden { display: none; }
-
-    .pin-input { display: flex; gap: 16px; margin: 2rem 0; }
-    .pin-input input { width: 70px; height: 80px; font-size: 2.5rem; text-align: center; border: 2px solid white; border-radius: 12px; background: rgba(255,255,255,0.2); color: white; }
-
-    .demo-note {
-      max-width: 620px;
-      background: rgba(255,255,255,0.15);
-      border: 1px solid rgba(255,255,255,0.35);
-      border-radius: 12px;
-      padding: 16px 20px;
-      font-size: 0.95rem;
-      line-height: 1.5;
-      margin-top: 1rem;
-    }
-    .demo-note strong { display: block; margin-bottom: 6px; font-size: 1.05rem; }
-    .demo-note strong:last-child { display: inline; margin-top: 8px; margin-bottom: 0; }
-
     #main-app { height: 100%; display: flex; flex-direction: column; }
-    #main-app.hidden { display: none; }
 
     header { background: var(--primary); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; box-shadow: var(--shadow); gap: 12px; }
 
-    .btn-back { background: rgba(255,255,255,0.25); border: none; color: white; padding: 8px 16px; border-radius: 8px; font-size: 1rem; cursor: pointer; white-space: nowrap; }
+    .btn-back { background: rgba(255,255,255,0.25); border: none; color: white; padding: 8px 16px; border-radius: 8px; font-size: 1rem; cursor: pointer; white-space: nowrap; text-decoration: none; }
     .btn-back:hover { background: rgba(255,255,255,0.35); }
 
     .main-content { flex: 1; display: grid; grid-template-columns: 2fr 3fr; gap: 0; overflow: hidden; }
@@ -58,13 +38,14 @@
     .section-header { background: #f3f4f6; padding: 12px 16px; font-weight: 600; font-size: 1.1rem; border-bottom: 1px solid #e5e7eb; flex-shrink: 0; }
 
     #search-container { padding: 12px 16px; background: #f9fafb; border-bottom: 1px solid #e5e7eb; flex-shrink: 0; }
-    #inventory-search { width: 100%; padding: 10px 14px; font-size: 1rem; border: 1px solid #d1d5db; border-radius: 8px; }
+    #inventory-search { width: 100%; padding: 10px 14px; font-size: 1rem; border: 1px solid #d1d5db; border-radius: 8px; outline: none; }
 
     #products-grid { flex: 1; overflow-y: auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
 
     .product-btn {
       border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; background: white; text-align: center;
       cursor: pointer; transition: all 0.15s; height: 170px; display: flex; flex-direction: column; box-shadow: var(--shadow);
+      padding: 0;
     }
     .product-btn:hover:not(.out-of-stock) { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(0,0,0,0.12); }
     .product-btn img { width: 100%; height: 90px; object-fit: cover; background: #e5e7eb; }
@@ -84,11 +65,11 @@
       display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
     }
 
-    #scan-btn, .remove-card-btn { padding: 12px 20px; border-radius: 10px; font-size: 1.05rem; cursor: pointer; width: 100%; max-width: 220px; }
+    #scan-btn, .remove-card-btn { padding: 12px 20px; border-radius: 10px; font-size: 1.05rem; cursor: pointer; width: 100%; max-width: 220px; font-weight: 600; }
     #scan-btn { background: var(--primary); color: white; border: none; }
-    .remove-card-btn { background: var(--danger); color: white; border: none; }
+    .remove-card-btn { background: var(--danger); color: white; border: none; margin-top: 6px; }
 
-    #active-card { width: 100%; display: none; flex-direction: column; gap: 10px; }
+    #active-card { width: 100%; display: none; flex-direction: column; gap: 10px; align-items: center; }
     .card-owner { font-weight: 600; font-size: 1.1rem; }
     .card-info-text { font-size: 1rem; color: var(--gray); }
 
@@ -211,9 +192,7 @@
       border-bottom: 2px dashed #cfe0f0;
       padding-bottom: 10px;
     }
-    .tx-block {
-      margin-bottom: 14px;
-    }
+    .tx-block { margin-bottom: 14px; }
     .tx-block:last-child { margin-bottom: 0; }
     .tx-block-title {
       font-size: 0.8rem;
@@ -223,11 +202,7 @@
       color: #4a6a8a;
       margin-bottom: 6px;
     }
-    .tx-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .tx-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .tx-line {
       display: flex;
       align-items: center;
@@ -242,11 +217,7 @@
       color: #1e3f5f;
       min-width: 120px;
     }
-    .tx-line .badge-wrap {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
+    .tx-line .badge-wrap { display: flex; align-items: center; gap: 5px; }
     .tx-line .qty {
       color: #1b4b6e;
       font-weight: 700;
@@ -255,16 +226,8 @@
       padding: 1px 8px;
       font-size: 0.8rem;
     }
-    .tx-line.after-qty .qty {
-      background: #d4ecd9;
-      color: #1d5a3a;
-    }
-    .tx-empty {
-      color: #6d8ba8;
-      font-style: italic;
-      font-size: 0.85rem;
-      padding: 4px 0;
-    }
+    .tx-line.after-qty .qty { background: #d4ecd9; color: #1d5a3a; }
+    .tx-empty { color: #6d8ba8; font-style: italic; font-size: 0.85rem; padding: 4px 0; }
     .tx-total-line {
       display: flex;
       justify-content: space-between;
@@ -277,94 +240,9 @@
       color: #1d5a3a;
       font-size: 0.95rem;
     }
-    .tx-total-line.empty {
-      background: #f0f4f8;
-      border-color: #d0dbe6;
-      color: #537692;
-      font-weight: 600;
-    }
-    .tx-caisse-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .tx-separator {
-      border: none;
-      border-top: 2px dashed #e5e7eb;
-      margin: 16px 0;
-    }
-
-    /* Iframe modal */
-    .modal-overlay-iframe {
-      position: fixed;
-      inset: 0;
-      background: rgba(10, 25, 40, 0.7);
-      backdrop-filter: blur(5px);
-      -webkit-backdrop-filter: blur(5px);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      z-index: 9500;
-      padding: 0;
-    }
-    .modal-overlay-iframe.visible { display: flex; }
-    @media (min-width: 700px) {
-      .modal-overlay-iframe { padding: 24px; }
-    }
-    .modal-iframe-container {
-      background: white;
-      overflow: hidden;
-      box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.5);
-      width: 100%;
-      height: 100%;
-      max-width: 100%;
-      max-height: 100%;
-      display: flex;
-      flex-direction: column;
-    }
-    @media (min-width: 700px) {
-      .modal-iframe-container {
-        border-radius: 24px;
-        max-width: 980px;
-        height: 92vh;
-        max-height: 860px;
-      }
-    }
-    .modal-iframe-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 14px 18px;
-      background: #1b4b6e;
-      color: white;
-      font-weight: 600;
-      flex-shrink: 0;
-      min-height: 56px;
-    }
-    .modal-iframe-header .close-modal {
-      background: rgba(255,255,255,0.15);
-      border: 1px solid rgba(255,255,255,0.3);
-      color: white;
-      border-radius: 50%;
-      width: 40px;
-      height: 40px;
-      font-size: 1.1rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s;
-      touch-action: manipulation;
-    }
-    .modal-iframe-header .close-modal:hover {
-      background: rgba(255,255,255,0.3);
-    }
-    .modal-iframe-container iframe {
-      flex: 1;
-      width: 100%;
-      border: none;
-      background: #f0f4fa;
-    }
+    .tx-total-line.empty { background: #f0f4f8; border-color: #d0dbe6; color: #537692; font-weight: 600; }
+    .tx-caisse-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tx-separator { border: none; border-top: 2px dashed #e5e7eb; margin: 16px 0; }
 
     /* Mini-badges monnaie */
     .mini-badge {
@@ -392,33 +270,46 @@
     .mini-badge.piece-5e   { background: radial-gradient(circle at 35% 35%, #d8b878, #a8862a); color: #4a3000; border: 1.5px solid #a8862a; }
     .mini-badge.piece-2e   { background: radial-gradient(circle at 35% 35%, #d8b878, #a8862a); color: #4a3000; border: 1.5px solid #a8862a; }
     .mini-badge.piece-1e   { background: radial-gradient(circle at 35% 35%, #d8b878, #a8862a); color: #4a3000; border: 1.5px solid #a8862a; }
+
+    /* Iframe modal */
+    .modal-overlay-iframe {
+      position: fixed; inset: 0; background: rgba(10, 25, 40, 0.7);
+      backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+      display: none; justify-content: center; align-items: center;
+      z-index: 9500; padding: 0;
+    }
+    .modal-overlay-iframe.visible { display: flex; }
+    @media (min-width: 700px) { .modal-overlay-iframe { padding: 24px; } }
+    .modal-iframe-container {
+      background: white; overflow: hidden; box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.5);
+      width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+      display: flex; flex-direction: column;
+    }
+    @media (min-width: 700px) {
+      .modal-iframe-container { border-radius: 24px; max-width: 980px; height: 92vh; max-height: 860px; }
+    }
+    .modal-iframe-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 18px; background: #1b4b6e; color: white; font-weight: 600;
+      flex-shrink: 0; min-height: 56px;
+    }
+    .modal-iframe-header .close-modal {
+      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+      color: white; border-radius: 50%; width: 40px; height: 40px;
+      font-size: 1.1rem; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; transition: background 0.15s;
+    }
+    .modal-iframe-header .close-modal:hover { background: rgba(255,255,255,0.3); }
+    .modal-iframe-container iframe { flex: 1; width: 100%; border: none; background: #f0f4fa; }
   </style>
 </head>
 <body>
 
-  <!-- PIN -->
-  <div id="pin-screen">
-    <h1>Accès Caisse — Démo</h1>
-    <p>Entrez n'importe quel code à 3 chiffres</p>
-    <div class="pin-input">
-      <input type="tel" maxlength="1" id="pin1" inputmode="numeric"/>
-      <input type="tel" maxlength="1" id="pin2" inputmode="numeric"/>
-      <input type="tel" maxlength="1" id="pin3" inputmode="numeric"/>
-    </div>
-
-    <div class="demo-note">
-      <strong>💡 Ceci est une démonstration locale</strong>
-      Cette page est une <em>démo</em>. Aucune donnée n'est enregistrée en ligne :
-      les produits, stocks, paniers et commandes sont stockés uniquement dans la mémoire du navigateur
-      et sont réinitialisés à chaque rechargement de la page.<strong>N'importe quel code à 3 chiffres ouvre une session.</strong>
-    </div>
-  </div>
-
-  <!-- Main App -->
-  <div id="main-app" class="hidden">
+  <div id="main-app">
     <header>
-      <h1>Caisse MDL — Démo locale</h1>
-      <button class="btn-back" onclick="window.location.href='https://account.honore-romane.fr/account/'">← Retour au Menu</button>
+      <a href="/online-shop.html" class="btn-back">← Retour</a>
+      <h1 style="flex:1;text-align:center;font-size:1.2rem;">Caisse MDL</h1>
+      <div style="font-size:0.9rem;opacity:0.9;" id="cashier-info">Chargement...</div>
     </header>
 
     <div class="main-content">
@@ -449,16 +340,14 @@
 
         <div class="bottom-bar">
           <div class="info-row">
-            <div><strong>Caissier :</strong> <span id="cashier-name">Chargement...</span></div>
             <div><strong>Commande n° :</strong> <span id="order-number">1</span></div>
           </div>
 
           <div class="total-row">
-            <div class="total-label">Prix Total TC :</div>
+            <div class="total-label">Prix Total TTC :</div>
             <div class="grand-total" id="grand-total">0,00 €</div>
           </div>
 
-          <!-- ===== Sélection du mode de paiement ===== -->
           <div class="payment-section">
             <div class="payment-methods">
               <button class="payment-method" id="pm-card" onclick="selectPayment('card')">
@@ -470,7 +359,6 @@
                 <span class="label">Espèces</span>
               </button>
             </div>
-
             <div class="card-msg" id="card-msg">
               💳 Paiement par carte bancaire<br/>
               <span style="font-size:0.85rem;font-weight:500;color:var(--gray);">Le terminal de paiement est prêt</span>
@@ -497,612 +385,671 @@
         <span>💰 Paiement en espèces</span>
         <button class="close-modal" id="close-cash-modal" title="Fermer">✕</button>
       </div>
-      <iframe id="cash-payment-iframe"
-              src="about:blank"
-              title="Paiement en espèces"
-              allow="clipboard-write"
-              referrerpolicy="no-referrer-when-downgrade">
-      </iframe>
+      <iframe id="cash-payment-iframe" src="about:blank" title="Paiement en espèces" allow="clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>
     </div>
   </div>
 
-  <script>
-    // ============================================================
-    // DÉMO 100% LOCALE
-    // ============================================================
+<script type="module">
+  // ============================================================
+  // IMPORTS FIREBASE
+  // ============================================================
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
+  import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
 
-    // ====================== DÉNOMINATIONS MONNAIE ======================
-    const DENOMINATIONS = [
-      { label: '50 €', short: '50€', value: 5000, type: 'billet', id: '50e', cls: 'billet-500e' },
-      { label: '20 €', short: '20€', value: 2000, type: 'billet', id: '20e', cls: 'billet-200e' },
-      { label: '10 €', short: '10€', value: 1000, type: 'billet', id: '10e', cls: 'billet-100e' },
-      { label: '5 €',  short: '5€',  value: 500,  type: 'billet', id: '5e',  cls: 'billet-50e'  },
-      { label: '2 €',  short: '2€',  value: 200,  type: 'piece',  id: '2e',  cls: 'piece-200e'  },
-      { label: '1 €',  short: '1€',  value: 100,  type: 'piece',  id: '1e',  cls: 'piece-100e'  },
-      { label: '50 cent', short: '50c', value: 50, type: 'piece', id: '50cc', cls: 'piece-50e' },
-      { label: '20 cent', short: '20c', value: 20, type: 'piece', id: '20cc', cls: 'piece-20e' },
-      { label: '10 cent', short: '10c', value: 10, type: 'piece', id: '10cc', cls: 'piece-10e' },
-      { label: '5 cent',  short: '5c',  value: 5,  type: 'piece', id: '5cc',  cls: 'piece-5e'  },
-      { label: '2 cent',  short: '2c',  value: 2,  type: 'piece', id: '2cc',  cls: 'piece-2e'  },
-      { label: '1 cent',  short: '1c',  value: 1,  type: 'piece', id: '1cc',  cls: 'piece-1e'  }
-    ];
+  const firebaseConfig = {
+    apiKey: "AIzaSyBulM5-30n3SoH7zT7nxDBvB42Pu4c3qSs",
+    authDomain: "mdl-et-cvl-2027.firebaseapp.com",
+    projectId: "mdl-et-cvl-2027",
+    storageBucket: "mdl-et-cvl-2027.firebasestorage.app",
+    messagingSenderId: "142816093888",
+    appId: "1:142816093888:web:9f7c3632732a526b7c2f25",
+    measurementId: "G-FBKEPBY0CQ"
+  };
 
-    const DEFAULT_CAISSE = {
-      '50e': 4, '20e': 6, '10e': 10, '5e': 10,
-      '2e': 20, '1e': 20,
-      '50cc': 20, '20cc': 20, '10cc': 20, '5cc': 20, '2cc': 20, '1cc': 20
-    };
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
 
-    const CASH_PAYMENT_URL = './cash-payment.html';
-    const PRODUCTS_URL = '/products/list.json';
+  const API_BASE = "https://refreshment-nu.vercel.app";
 
-    // ====================== ÉTAT GLOBAL ======================
-    let inventory = [];
-    let cart = [];
-    let customerCard = null;
-    let cashierName = "MAIRE Anael (démo)";
-    let orderCounter = 1;
-    let commandHistory = [];
+  // ============================================================
+  // DÉNOMINATIONS MONNAIE
+  // ============================================================
+  const DENOMINATIONS = [
+    { label: '50 €', short: '50€', value: 5000, type: 'billet', id: '50e', cls: 'billet-500e' },
+    { label: '20 €', short: '20€', value: 2000, type: 'billet', id: '20e', cls: 'billet-200e' },
+    { label: '10 €', short: '10€', value: 1000, type: 'billet', id: '10e', cls: 'billet-100e' },
+    { label: '5 €',  short: '5€',  value: 500,  type: 'billet', id: '5e',  cls: 'billet-50e'  },
+    { label: '2 €',  short: '2€',  value: 200,  type: 'piece',  id: '2e',  cls: 'piece-200e'  },
+    { label: '1 €',  short: '1€',  value: 100,  type: 'piece',  id: '1e',  cls: 'piece-100e'  },
+    { label: '50 cent', short: '50c', value: 50, type: 'piece', id: '50cc', cls: 'piece-50e' },
+    { label: '20 cent', short: '20c', value: 20, type: 'piece', id: '20cc', cls: 'piece-20e' },
+    { label: '10 cent', short: '10c', value: 10, type: 'piece', id: '10cc', cls: 'piece-10e' },
+    { label: '5 cent',  short: '5c',  value: 5,  type: 'piece', id: '5cc',  cls: 'piece-5e'  },
+    { label: '2 cent',  short: '2c',  value: 2,  type: 'piece', id: '2cc',  cls: 'piece-2e'  },
+    { label: '1 cent',  short: '1c',  value: 1,  type: 'piece', id: '1cc',  cls: 'piece-1e'  }
+  ];
 
-    let paymentMethod = null;
-    let cashStock = JSON.parse(JSON.stringify(DEFAULT_CAISSE));
-    let pendingCashSnapshot = null;
+  const DEFAULT_CAISSE = {
+    '50e': 4, '20e': 6, '10e': 10, '5e': 10,
+    '2e': 20, '1e': 20,
+    '50cc': 20, '20cc': 20, '10cc': 20, '5cc': 20, '2cc': 20, '1cc': 20
+  };
 
-    // DOM
-    const pinScreen = document.getElementById("pin-screen");
-    const mainApp = document.getElementById("main-app");
-    const pinInputs = [
-      document.getElementById("pin1"),
-      document.getElementById("pin2"),
-      document.getElementById("pin3")
-    ];
-    const productsGrid = document.getElementById("products-grid");
-    const cartContainer = document.getElementById("cart-items-container");
-    const grandTotalEl = document.getElementById("grand-total");
-    const payButton = document.getElementById("pay-button");
-    const orderNumEl = document.getElementById("order-number");
-    const cashierNameEl = document.getElementById("cashier-name");
-    const scanBtn = document.getElementById("scan-btn");
-    const activeCard = document.getElementById("active-card");
-    const cardOwner = document.getElementById("card-owner");
-    const cardInfo = document.getElementById("card-info");
-    const searchInput = document.getElementById("inventory-search");
-    const cardMsg = document.getElementById("card-msg");
-    const pmCard = document.getElementById("pm-card");
-    const pmCash = document.getElementById("pm-cash");
-    const cashModalOverlay = document.getElementById("cash-modal-overlay");
-    const cashIframe = document.getElementById("cash-payment-iframe");
-    const closeCashModalBtn = document.getElementById("close-cash-modal");
+  const CASH_PAYMENT_URL = './cash-payment.html';
 
-    // ====================== PIN ======================
-    pinInputs.forEach((input, i) => {
-      input.addEventListener("input", () => {
-        if (input.value && i < 2) pinInputs[i+1].focus();
-        if (i === 2 && input.value) checkPin();
-      });
-    });
+  // ============================================================
+  // ÉTAT GLOBAL
+  // ============================================================
+  let inventory = [];
+  let cart = [];
+  let customerCard = null;
+  let currentCashier = null;
+  let orderCounter = 1;
+  let commandHistory = [];
+  let paymentMethod = null;
+  let cashStock = JSON.parse(JSON.stringify(DEFAULT_CAISSE));
+  let pendingCashSnapshot = null;
 
-    async function checkPin() {
-      const entered = pinInputs.map(i => i.value).join("");
-      if (entered.length !== 3) return;
-      pinScreen.classList.add("hidden");
-      mainApp.classList.remove("hidden");
-      await initApp();
+  // DOM
+  const productsGrid = document.getElementById("products-grid");
+  const cartContainer = document.getElementById("cart-items-container");
+  const grandTotalEl = document.getElementById("grand-total");
+  const payButton = document.getElementById("pay-button");
+  const orderNumEl = document.getElementById("order-number");
+  const cashierInfo = document.getElementById("cashier-info");
+  const searchInput = document.getElementById("inventory-search");
+  const scanBtn = document.getElementById("scan-btn");
+  const activeCard = document.getElementById("active-card");
+  const cardOwner = document.getElementById("card-owner");
+  const cardInfo = document.getElementById("card-info");
+  const cardMsg = document.getElementById("card-msg");
+  const pmCard = document.getElementById("pm-card");
+  const pmCash = document.getElementById("pm-cash");
+  const cashModalOverlay = document.getElementById("cash-modal-overlay");
+  const cashIframe = document.getElementById("cash-payment-iframe");
+  const closeCashModalBtn = document.getElementById("close-cash-modal");
+
+  // ============================================================
+  // AUTHENTIFICATION
+  // ============================================================
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      window.location.replace("/login.html?redirect=" + encodeURIComponent(window.location.href));
+      return;
     }
 
-    // ====================== INIT ======================
-    async function initApp() {
-      cashierNameEl.textContent = cashierName;
-      orderNumEl.textContent = orderCounter;
-
-      const loaded = await loadProductsFromJSON();
-      if (!loaded) {
-        productsGrid.innerHTML = '<div style="text-align:center; padding:40px; color:#ef4444;">Impossible de charger ' + PRODUCTS_URL + '</div>';
+    try {
+      const snap = await getDoc(doc(db, 'users', user.uid));
+      if (!snap.exists() || snap.data().status !== 'active') {
+        window.location.replace("/login.html?redirect=" + encodeURIComponent(window.location.href));
         return;
       }
-
-      loadProducts();
-      updateTotal();
-      searchInput.addEventListener("input", e => loadProducts(e.target.value));
+      currentCashier = snap.data().name || "Caissier";
+      cashierInfo.textContent = "Caissier : " + currentCashier;
+      initApp();
+    } catch (err) {
+      console.error(err);
+      window.location.replace("/login.html?redirect=" + encodeURIComponent(window.location.href));
     }
+  });
 
-    async function loadProductsFromJSON() {
-      try {
-        const res = await fetch(PRODUCTS_URL);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-
-        inventory = data.map((item, index) => ({
-          id: String(index),
-          name: item.name,
-          price: parseFloat(item.price),
-          image: item.image,
-          stock: Number(item.stock) || 0
-        }));
-        return true;
-      } catch (e) {
-        console.error("Erreur chargement " + PRODUCTS_URL, e);
-        return false;
-      }
+  // ============================================================
+  // INIT
+  // ============================================================
+  async function initApp() {
+    orderNumEl.textContent = orderCounter;
+    const loaded = await loadProductsFromJSON();
+    if (!loaded) {
+      productsGrid.innerHTML = '<div style="text-align:center; padding:40px; color:#ef4444;">Impossible de charger ./products/list.json</div>';
+      return;
     }
+    await loadStocksFromAPI();
+    loadProducts();
+    updateTotal();
+    searchInput.addEventListener("input", e => loadProducts(e.target.value));
+  }
 
-    function loadProducts(filter = "") {
-      productsGrid.innerHTML = "";
-      const term = filter.toLowerCase();
+  async function loadProductsFromJSON() {
+    try {
+      const res = await fetch("./products/list.json");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      inventory = data.map((item) => ({
+        id: String(item['firebase-link']),
+        name: item.name,
+        price: parseFloat(item.price),
+        image: item.image,
+        stock: 0
+      }));
+      return true;
+    } catch (e) {
+      console.error("Erreur chargement", e);
+      return false;
+    }
+  }
 
+  async function loadStocksFromAPI() {
+    try {
+      const res = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action: 'get-stocks' })
+      });
+      const data = await res.json();
+      const stocks = data.stocks || {};
       inventory.forEach(p => {
-        if (term && !p.name.toLowerCase().includes(term)) return;
-
-        const btn = document.createElement("button");
-        btn.className = "product-btn";
-        if (p.stock <= 0) btn.classList.add("out-of-stock");
-        if (cart.some(item => item.id === p.id)) btn.classList.add("selected");
-
-        btn.innerHTML = `
-          <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.style.display='none'">
-          <div class="product-info">
-            <div class="product-name">${p.name}</div>
-            <div class="product-price">${p.price.toFixed(2)} €</div>
-            <div class="product-stock">${p.stock} restant</div>
-          </div>
-        `;
-
-        if (p.stock > 0) btn.onclick = () => addToCart(p);
-        productsGrid.appendChild(btn);
+        p.stock = stocks[p.id] !== undefined ? stocks[p.id] : 0;
       });
+    } catch (err) {
+      console.error("Impossible de charger les stocks", err);
     }
+  }
 
-    // ====================== PANIER ======================
-    function addToCart(product) {
-      let item = cart.find(i => i.id === product.id);
-      if (item) {
-        if (item.qty >= product.stock) return;
-        item.qty++;
-      } else {
-        cart.push({ id: product.id, name: product.name, price: product.price, qty: 1 });
-      }
-      renderCart();
-      loadProducts(searchInput.value);
-      updateTotal();
-    }
-
-    window.changeQty = function(id, delta) {
-      const item = cart.find(i => i.id === id);
-      if (!item) return;
-
-      const prod = inventory.find(p => p.id === id);
-      let newQty = item.qty + delta;
-
-      if (newQty <= 0) {
-        cart = cart.filter(i => i.id !== id);
-      } else if (newQty > prod.stock) {
-        newQty = prod.stock;
-      }
-
-      if (newQty > 0) item.qty = newQty;
-      renderCart();
-      loadProducts(searchInput.value);
-      updateTotal();
-    };
-
-    function renderCart() {
-      cartContainer.innerHTML = cart.length === 0
-        ? '<div style="text-align:center; padding:40px; color:#888;">Panier vide</div>'
-        : "";
-
-      cart.forEach(item => {
-        const div = document.createElement("div");
-        div.className = "cart-item";
-        div.innerHTML = `
-          <div class="cart-item-name">${item.name}</div>
-          <div class="cart-qty-controls">
-            <button class="qty-btn minus" onclick="changeQty('${item.id}', -1)">−</button>
-            <span class="cart-qty">${item.qty}</span>
-            <button class="qty-btn plus" onclick="changeQty('${item.id}', 1)">+</button>
-          </div>
-          <div class="cart-item-total">${(item.price * item.qty).toFixed(2)} €</div>
-        `;
-        cartContainer.appendChild(div);
-      });
-    }
-
-    // ====================== CARTE CLIENT (réduction −20% uniquement) ======================
-    window.simulateScanCard = function() {
-      if (customerCard) return;
-      const cards = [
-        {name: "Lucas DUPONT", type: "percent", value: 20},
-        {name: "Emma MARTIN",  type: "percent", value: 20},
-        {name: "Sophie LEFEBVRE", type: "percent", value: 20}
-      ];
-      customerCard = cards[Math.floor(Math.random()*cards.length)];
-
-      scanBtn.style.display = "none";
-      activeCard.style.display = "flex";
-      cardOwner.textContent = customerCard.name;
-      cardInfo.textContent = `− ${customerCard.value}%`;
-
-      updateTotal();
-    };
-
-    window.removeCustomerCard = function() {
-      customerCard = null;
-      scanBtn.style.display = "block";
-      activeCard.style.display = "none";
-      updateTotal();
-    };
-
-    // ====================== TOTAL ======================
-    function calculateTotal() {
-      let subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
-      if (!customerCard) return subtotal;
-      return subtotal * (1 - customerCard.value / 100);
-    }
-
-    function updateTotal() {
-      const total = calculateTotal();
-      grandTotalEl.textContent = total.toFixed(2) + " €";
-      updatePayButtonState();
-    }
-
-    // ====================== SÉLECTION DU MODE DE PAIEMENT ======================
-    window.selectPayment = function(method) {
-      if (cart.length === 0) return;
-
-      paymentMethod = method;
-
-      pmCard.classList.toggle("selected", method === "card");
-      pmCash.classList.toggle("selected", method === "cash");
-      cardMsg.classList.toggle("visible", method === "card");
-
-      updatePayButtonState();
-    };
-
-    function updatePayButtonState() {
-      if (cart.length === 0) { payButton.disabled = true; return; }
-      if (!paymentMethod) { payButton.disabled = true; return; }
-      payButton.disabled = false;
-    }
-
-    // ====================== VALIDATION DU PAIEMENT ======================
-    window.validateAndPay = function() {
-      if (cart.length === 0) return;
-      if (!paymentMethod) return;
-
-      const total = calculateTotal();
-
-      // === Carte bancaire : direct ===
-      if (paymentMethod === "card") {
-        const orderNum = orderCounter;
-
-        const snapshot = {
-          num: orderNum,
-          items: cart.map(i => ({...i})),
-          subtotal: cart.reduce((s, i) => s + i.price * i.qty, 0),
-          total: total,
-          method: 'card',
-          card: customerCard ? { ...customerCard } : null,
-          cashTransaction: null
-        };
-
-        const ticket = {};
-        cart.forEach(item => { ticket[item.id] = item.qty; });
-        ticket.n = cashierName;
-        ticket.p = parseFloat(total.toFixed(2));
-        ticket.payment = 'card';
-        if (customerCard) ticket.c = customerCard.name;
-
-        commandHistory.push({
-          num: orderNum,
-          ticket,
-          date: new Date().toISOString()
-        });
-
-        cart.forEach(item => {
-          const prod = inventory.find(p => p.id === item.id);
-          if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
-        });
-
-        resetAfterPayment();
-        showTicketModal(snapshot);
-        return;
-      }
-
-      // === Espèces : ouvrir l'iframe ===
-      if (paymentMethod === "cash") {
-        pendingCashSnapshot = {
-          num: orderCounter,
-          items: cart.map(i => ({...i})),
-          subtotal: cart.reduce((s, i) => s + i.price * i.qty, 0),
-          total: total,
-          card: customerCard ? { ...customerCard } : null
-        };
-
-        openCashPaymentModal(total);
-      }
-    };
-
-    // ====================== RESET ======================
-    function resetAfterPayment() {
-      cart = [];
-      orderCounter++;
-      orderNumEl.textContent = orderCounter;
-      paymentMethod = null;
-
-      pmCard.classList.remove("selected");
-      pmCash.classList.remove("selected");
-      cardMsg.classList.remove("visible");
-
-      renderCart();
-      loadProducts();
-      updateTotal();
-      removeCustomerCard();
-    }
-
-    // ====================== IFRAME PAIEMENT ESPÈCES ======================
-    function openCashPaymentModal(totalEuro) {
-      const amountCentimes = Math.round(totalEuro * 100);
-      cashIframe.src = CASH_PAYMENT_URL + '?t=' + Date.now();
-      cashModalOverlay.classList.add('visible');
-
-      setTimeout(() => {
-        if (cashIframe.contentWindow) {
-          cashIframe.contentWindow.postMessage({
-            type: 'CASH_PAYMENT_INIT',
-            caisse: JSON.parse(JSON.stringify(cashStock)),
-            montantAPayer: amountCentimes
-          }, '*');
-        }
-      }, 800);
-    }
-
-    function closeCashPaymentModal() {
-      cashModalOverlay.classList.remove('visible');
-      setTimeout(() => {
-        cashIframe.src = 'about:blank';
-      }, 200);
-    }
-
-    closeCashModalBtn.addEventListener('click', function() {
-      if (cashModalOverlay.classList.contains('visible')) {
-        closeCashPaymentModal();
-        pendingCashSnapshot = null;
-      }
-    });
-
-    // ====================== MESSAGES DE L'IFRAME ======================
-    window.addEventListener('message', function(event) {
-      const data = event.data;
-      if (!data || typeof data !== 'object') return;
-
-      if (data.type === 'CASH_PAYMENT_RESULT') {
-        const tx = data.payload;
-        if (!tx || !tx.statut) return;
-
-        if (tx.caisseFinale) {
-          cashStock = {};
-          for (let d of DENOMINATIONS) {
-            cashStock[d.id] = Number(tx.caisseFinale[d.id]) || 0;
-          }
-        }
-
-        if (tx.statut === 'succes') {
-          finalizeCashSuccess(tx);
-        } else {
-          closeCashPaymentModal();
-          pendingCashSnapshot = null;
-        }
-      }
-
-      if (data.type === 'CASH_PAYMENT_CLOSE') {
-        closeCashPaymentModal();
-        pendingCashSnapshot = null;
-      }
-    });
-
-    // ====================== FINALISATION ESPÈCES RÉUSSI ======================
-    function finalizeCashSuccess(tx) {
-      if (!pendingCashSnapshot) {
-        closeCashPaymentModal();
-        return;
-      }
-
-      const snapshot = pendingCashSnapshot;
-
-      // Attacher la transaction au snapshot AVANT tout reset
-      snapshot.cashTransaction = tx;
-      snapshot.method = 'cash';
-
-      // Mise à jour stocks produits
-      snapshot.items.forEach(item => {
-        const prod = inventory.find(p => p.id === item.id);
-        if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
-      });
-
-      // Enregistrement historique
-      const ticket = {};
-      snapshot.items.forEach(item => { ticket[item.id] = item.qty; });
-      ticket.n = cashierName;
-      ticket.p = parseFloat(snapshot.total.toFixed(2));
-      ticket.payment = 'cash';
-      if (snapshot.card) ticket.c = snapshot.card.name;
-
-      commandHistory.push({
-        num: snapshot.num,
-        ticket,
-        date: new Date().toISOString(),
-        cashTransaction: tx
-      });
-
-      resetAfterPayment();
-      pendingCashSnapshot = null;
-      closeCashPaymentModal();
-      showTicketModal(snapshot);
-    }
-
-    // ====================== HELPERS RENDU ======================
-    function badgeFor(id) {
-      const d = DENOMINATIONS.find(x => x.id === id);
-      if (!d) return '';
-      const isBillet = d.type === 'billet';
-      const badgeCls = isBillet ? 'billet ' + d.cls : 'piece ' + d.cls;
-      return `<span class="mini-badge ${badgeCls}">${d.short}</span>`;
-    }
-
-    function listDenoms(counts) {
-      return DENOMINATIONS
-        .map(d => ({
-          id: d.id,
-          label: d.label,
-          type: d.type,
-          qty: Number(counts && counts[d.id]) || 0
-        }))
-        .filter(x => x.qty > 0);
-    }
-
-    function computeTotal(counts) {
-      return Object.entries(counts || {}).reduce((s, [id, c]) => {
-        const d = DENOMINATIONS.find(x => x.id === id);
-        return s + (d ? d.value * Number(c) : 0);
-      }, 0);
-    }
-
-    // Reconstruit le stock de la caisse après une transaction espèces :
-    // caisseInitiale + paiementClient - monnaieRendue
-    function computeCaisseAfter(tx) {
-      const result = {};
-      for (let d of DENOMINATIONS) {
-        const initial = Number(tx.caisseInitiale && tx.caisseInitiale[d.id]) || 0;
-        const paid = Number(tx.paiementClient && tx.paiementClient[d.id]) || 0;
-        const change = Number(tx.monnaieRendue && tx.monnaieRendue[d.id]) || 0;
-        result[d.id] = initial + paid - change;
-      }
-      return result;
-    }
-
-    // ====================== TICKET ======================
-    function showTicketModal(snap) {
-      const methodLabel = snap.method === "card" ? "💳 Carte bancaire" : "💵 Espèces";
-
-      const itemsHtml = snap.items.map(i => `
-        <div class="ticket-line">
-          <span>${i.name} × ${i.qty}</span>
-          <span class="val">${(i.price * i.qty).toFixed(2)} €</span>
+  // ============================================================
+  // AFFICHAGE PRODUITS
+  // ============================================================
+  function loadProducts(filter = "") {
+    productsGrid.innerHTML = "";
+    const term = filter.toLowerCase();
+    inventory.forEach(p => {
+      if (term && !p.name.toLowerCase().includes(term)) return;
+      const btn = document.createElement("button");
+      btn.className = "product-btn";
+      if (p.stock <= 0) btn.classList.add("out-of-stock");
+      if (cart.some(item => item.id === p.id)) btn.classList.add("selected");
+      btn.innerHTML = `
+        <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.style.display='none'">
+        <div class="product-info">
+          <div class="product-name">${p.name}</div>
+          <div class="product-price">${p.price.toFixed(2)} €</div>
+          <div class="product-stock">${p.stock} restant</div>
         </div>
-      `).join("");
-
-      const cardHtml = snap.card ? `
-        <div class="ticket-line">
-          <span class="lbl">Carte client (${snap.card.name})</span>
-          <span class="val">−${snap.card.value}%</span>
-        </div>
-      ` : "";
-
-      // ===== Bloc détaillé espèces =====
-      let cashHtml = "";
-      if (snap.method === "cash" && snap.cashTransaction) {
-        const tx = snap.cashTransaction;
-
-        // ----- 1. CAISSE AVANT -----
-        const caisseBeforeLines = listDenoms(tx.caisseInitiale);
-        const caisseBeforeHtml = caisseBeforeLines.length
-          ? caisseBeforeLines.map(x => `
-              <div class="tx-line">
-                <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
-                <span class="qty">${x.qty}</span>
-              </div>`).join("")
-          : '<div class="tx-empty">Caisse vide</div>';
-
-        // ----- 2. PAYÉ par le client -----
-        const paidLines = listDenoms(tx.paiementClient);
-        const totalPaye = computeTotal(tx.paiementClient);
-        const paidHtml = paidLines.length
-          ? paidLines.map(x => `
-              <div class="tx-line">
-                <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
-                <span class="qty">×${x.qty}</span>
-              </div>`).join("")
-          : '<div class="tx-empty">Aucune coupure</div>';
-
-        // ----- 3. RENDU au client -----
-        const changeLines = listDenoms(tx.monnaieRendue);
-        const totalRendu = computeTotal(tx.monnaieRendue);
-        const changeHtml = changeLines.length
-          ? changeLines.map(x => `
-              <div class="tx-line">
-                <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
-                <span class="qty">×${x.qty}</span>
-              </div>`).join("")
-          : '<div class="tx-empty">Aucune monnaie à rendre (paiement exact)</div>';
-
-        // ----- 4. CAISSE APRÈS (initial + donné - rendu) -----
-        const caisseAfter = computeCaisseAfter(tx);
-        const caisseAfterLines = listDenoms(caisseAfter);
-        const caisseAfterHtml = caisseAfterLines.length
-          ? caisseAfterLines.map(x => `
-              <div class="tx-line after-qty">
-                <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
-                <span class="qty">${x.qty}</span>
-              </div>`).join("")
-          : '<div class="tx-empty">Caisse vide</div>';
-
-        cashHtml = `
-          <div class="tx-section">
-            <div class="tx-section-title">💵 Détail de la transaction en espèces</div>
-
-            <div class="tx-block">
-              <div class="tx-block-title">🏦 Stock de la caisse avant la transaction</div>
-              <div class="tx-caisse-grid">${caisseBeforeHtml}</div>
-            </div>
-
-            <hr class="tx-separator">
-
-            <div class="tx-block">
-              <div class="tx-block-title">Donné par le client</div>
-              <div class="tx-list">${paidHtml}</div>
-              <div class="tx-total-line">
-                <span>Total donné</span>
-                <span>${(totalPaye/100).toFixed(2)} €</span>
-              </div>
-            </div>
-
-            <div class="tx-block">
-              <div class="tx-block-title">Monnaie rendue</div>
-              <div class="tx-list">${changeHtml}</div>
-              <div class="tx-total-line ${changeLines.length ? '' : 'empty'}">
-                <span>Total rendu</span>
-                <span>${(totalRendu/100).toFixed(2)} €</span>
-              </div>
-            </div>
-
-            <hr class="tx-separator">
-
-            <div class="tx-block">
-              <div class="tx-block-title">🏦 Stock de la caisse après la transaction</div>
-              <div class="tx-caisse-grid">${caisseAfterHtml}</div>
-            </div>
-          </div>
-        `;
-      }
-
-      document.getElementById("modal-content").innerHTML = `
-        <h2>✅ Commande payée</h2>
-        <div style="text-align:center;color:var(--gray);margin-bottom:16px;">Commande n° ${snap.num}</div>
-        ${itemsHtml}
-        ${cardHtml}
-        <div class="ticket-line total">
-          <span>Total</span>
-          <span>${snap.total.toFixed(2)} €</span>
-        </div>
-        <div style="text-align:center;color:var(--gray);font-size:0.9rem;margin-top:12px;">${methodLabel}</div>
-        ${cashHtml}
-        <button onclick="closeTicketModal()">Fermer</button>
       `;
-      document.getElementById("modal-overlay").classList.add("visible");
+      if (p.stock > 0) btn.onclick = () => addToCart(p);
+      productsGrid.appendChild(btn);
+    });
+  }
+
+  // ============================================================
+  // PANIER
+  // ============================================================
+  function addToCart(product) {
+    let item = cart.find(i => i.id === product.id);
+    if (item) {
+      if (item.qty >= product.stock) return;
+      item.qty++;
+    } else {
+      cart.push({ id: product.id, name: product.name, price: product.price, qty: 1 });
+    }
+    renderCart();
+    updateProductButtonsState();
+    updateTotal();
+  }
+
+  window.changeQty = function(id, delta) {
+    const item = cart.find(i => i.id === id);
+    if (!item) return;
+    const prod = inventory.find(p => p.id === id);
+    let newQty = item.qty + delta;
+    if (newQty <= 0) {
+      cart = cart.filter(i => i.id !== id);
+    } else if (newQty > prod.stock) {
+      newQty = prod.stock;
+    }
+    if (newQty > 0) item.qty = newQty;
+    renderCart();
+    updateProductButtonsState();
+    updateTotal();
+  };
+
+  function updateProductButtonsState() {
+    const productButtons = productsGrid.querySelectorAll('.product-btn');
+    productButtons.forEach(btn => {
+      const name = btn.querySelector('.product-name').textContent;
+      const prod = inventory.find(p => p.name === name);
+      if (prod) {
+        if (cart.some(item => item.id === prod.id)) {
+          btn.classList.add('selected');
+        } else {
+          btn.classList.remove('selected');
+        }
+      }
+    });
+  }
+
+  function renderCart() {
+    cartContainer.innerHTML = cart.length === 0
+      ? '<div style="text-align:center; padding:40px; color:#888;">Panier vide</div>'
+      : "";
+    cart.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "cart-item";
+      div.innerHTML = `
+        <div class="cart-item-name">${item.name}</div>
+        <div class="cart-qty-controls">
+          <button class="qty-btn minus" onclick="changeQty('${item.id}', -1)">−</button>
+          <span class="cart-qty">${item.qty}</span>
+          <button class="qty-btn plus" onclick="changeQty('${item.id}', 1)">+</button>
+        </div>
+        <div class="cart-item-total">${(item.price * item.qty).toFixed(2)} €</div>
+      `;
+      cartContainer.appendChild(div);
+    });
+  }
+
+  // ============================================================
+  // CARTE CLIENT (réduction -20% simulée)
+  // ============================================================
+  window.simulateScanCard = function() {
+    if (customerCard) return;
+    const cards = [
+      {name: "Lucas DUPONT", type: "percent", value: 20},
+      {name: "Emma MARTIN",  type: "percent", value: 20},
+      {name: "Sophie LEFEBVRE", type: "percent", value: 20}
+    ];
+    customerCard = cards[Math.floor(Math.random()*cards.length)];
+
+    scanBtn.style.display = "none";
+    activeCard.style.display = "flex";
+    cardOwner.textContent = customerCard.name;
+    cardInfo.textContent = `− ${customerCard.value}%`;
+
+    updateTotal();
+  };
+
+  window.removeCustomerCard = function() {
+    customerCard = null;
+    scanBtn.style.display = "block";
+    activeCard.style.display = "none";
+    updateTotal();
+  };
+
+  // ============================================================
+  // TOTAL
+  // ============================================================
+  function calculateTotal() {
+    let subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+    if (!customerCard) return subtotal;
+    return subtotal * (1 - customerCard.value / 100);
+  }
+
+  function updateTotal() {
+    const total = calculateTotal();
+    grandTotalEl.textContent = total.toFixed(2) + " €";
+    updatePayButtonState();
+  }
+
+  window.selectPayment = function(method) {
+    if (cart.length === 0) return;
+    paymentMethod = method;
+    pmCard.classList.toggle("selected", method === "card");
+    pmCash.classList.toggle("selected", method === "cash");
+    cardMsg.classList.toggle("visible", method === "card");
+    updatePayButtonState();
+  };
+
+  function updatePayButtonState() {
+    if (cart.length === 0) { payButton.disabled = true; return; }
+    if (!paymentMethod) { payButton.disabled = true; return; }
+    payButton.disabled = false;
+  }
+
+  // ============================================================
+  // VALIDATION
+  // ============================================================
+  window.validateAndPay = async function() {
+    if (cart.length === 0) return;
+    if (!paymentMethod) return;
+
+    const total = calculateTotal();
+    const orderRef = 'MDL-' + Date.now();
+
+    if (paymentMethod === "card") {
+      // --- Paiement carte simulé ---
+      await saveOrderToFirebase(orderRef);
+      showTicketModal({
+        num: orderCounter,
+        items: cart.map(i => ({...i})),
+        subtotal: cart.reduce((s, i) => s + i.price * i.qty, 0),
+        total: total,
+        method: 'card',
+        card: customerCard ? { ...customerCard } : null,
+        cashTransaction: null
+      });
+      resetAfterPayment();
+      return;
     }
 
-    window.closeTicketModal = function() {
-      document.getElementById("modal-overlay").classList.remove("visible");
-    };
-  </script>
+    if (paymentMethod === "cash") {
+      // --- Paiement espèces (iframe) ---
+      pendingCashSnapshot = {
+        num: orderCounter,
+        orderRef: orderRef,
+        items: cart.map(i => ({...i})),
+        subtotal: cart.reduce((s, i) => s + i.price * i.qty, 0),
+        total: total,
+        card: customerCard ? { ...customerCard } : null
+      };
+      openCashPaymentModal(total);
+    }
+  };
+
+  // ============================================================
+  // SAUVEGARDE FIREBASE (STOCKS + COMMANDE)
+  // ============================================================
+  async function saveOrderToFirebase(orderRef) {
+    const orderItems = cart.map(item => ({
+      firebaseLink: item.id,
+      qty: item.qty
+    }));
+
+    try {
+      const res = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ 
+          action: 'create', 
+          orderRef,
+          orderItems
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error("Erreur lors de l'enregistrement de la commande.");
+      }
+
+      // Stockage pour success.html
+      localStorage.setItem('current_order_cart', JSON.stringify(cart));
+      localStorage.setItem('current_order_ref', orderRef);
+      localStorage.setItem('current_order_total', calculateTotal().toFixed(2));
+      localStorage.setItem('current_order_user', currentCashier);
+      
+      await loadStocksFromAPI();
+      loadProducts(searchInput.value);
+      return true;
+    } catch (err) {
+      alert("Erreur lors de la validation : " + err.message);
+      return false;
+    }
+  }
+
+  // ============================================================
+  // RESET
+  // ============================================================
+  function resetAfterPayment() {
+    cart = [];
+    orderCounter++;
+    orderNumEl.textContent = orderCounter;
+    paymentMethod = null;
+    pmCard.classList.remove("selected");
+    pmCash.classList.remove("selected");
+    cardMsg.classList.remove("visible");
+    renderCart();
+    updateProductButtonsState();
+    updateTotal();
+    removeCustomerCard();
+  }
+
+  // ============================================================
+  // IFRAME PAIEMENT ESPÈCES
+  // ============================================================
+  function openCashPaymentModal(totalEuro) {
+    const amountCentimes = Math.round(totalEuro * 100);
+    cashIframe.src = CASH_PAYMENT_URL + '?t=' + Date.now();
+    cashModalOverlay.classList.add('visible');
+
+    setTimeout(() => {
+      if (cashIframe.contentWindow) {
+        cashIframe.contentWindow.postMessage({
+          type: 'CASH_PAYMENT_INIT',
+          caisse: JSON.parse(JSON.stringify(cashStock)),
+          montantAPayer: amountCentimes
+        }, '*');
+      }
+    }, 800);
+  }
+
+  function closeCashPaymentModal() {
+    cashModalOverlay.classList.remove('visible');
+    setTimeout(() => { cashIframe.src = 'about:blank'; }, 200);
+  }
+
+  closeCashModalBtn.addEventListener('click', function() {
+    if (cashModalOverlay.classList.contains('visible')) {
+      closeCashPaymentModal();
+      pendingCashSnapshot = null;
+    }
+  });
+
+  // ============================================================
+  // MESSAGES IFRAME
+  // ============================================================
+  window.addEventListener('message', async function(event) {
+    const data = event.data;
+    if (!data || typeof data !== 'object') return;
+
+    if (data.type === 'CASH_PAYMENT_RESULT') {
+      const tx = data.payload;
+      if (!tx || !tx.statut) return;
+
+      if (tx.caisseFinale) {
+        cashStock = {};
+        for (let d of DENOMINATIONS) {
+          cashStock[d.id] = Number(tx.caisseFinale[d.id]) || 0;
+        }
+      }
+
+      if (tx.statut === 'succes') {
+        await finalizeCashSuccess(tx);
+      } else {
+        closeCashPaymentModal();
+        pendingCashSnapshot = null;
+      }
+    }
+
+    if (data.type === 'CASH_PAYMENT_CLOSE') {
+      closeCashPaymentModal();
+      pendingCashSnapshot = null;
+    }
+  });
+
+  // ============================================================
+  // FINALISATION ESPÈCES
+  // ============================================================
+  async function finalizeCashSuccess(tx) {
+    if (!pendingCashSnapshot) { closeCashPaymentModal(); return; }
+
+    const snapshot = pendingCashSnapshot;
+    snapshot.cashTransaction = tx;
+    snapshot.method = 'cash';
+
+    // Enregistrement de la commande (décrémente les stocks)
+    await saveOrderToFirebase(snapshot.orderRef);
+
+    // Historique
+    const ticket = {};
+    snapshot.items.forEach(item => { ticket[item.id] = item.qty; });
+    ticket.n = currentCashier;
+    ticket.p = parseFloat(snapshot.total.toFixed(2));
+    ticket.payment = 'cash';
+    if (snapshot.card) ticket.c = snapshot.card.name;
+
+    commandHistory.push({
+      num: snapshot.num,
+      ticket,
+      date: new Date().toISOString(),
+      cashTransaction: tx
+    });
+
+    pendingCashSnapshot = null;
+    closeCashPaymentModal();
+    showTicketModal(snapshot);
+    resetAfterPayment();
+  }
+
+  // ============================================================
+  // HELPERS
+  // ============================================================
+  function badgeFor(id) {
+    const d = DENOMINATIONS.find(x => x.id === id);
+    if (!d) return '';
+    const isBillet = d.type === 'billet';
+    const badgeCls = isBillet ? 'billet ' + d.cls : 'piece ' + d.cls;
+    return `<span class="mini-badge ${badgeCls}">${d.short}</span>`;
+  }
+
+  function listDenoms(counts) {
+    return DENOMINATIONS
+      .map(d => ({
+        id: d.id,
+        label: d.label,
+        type: d.type,
+        qty: Number(counts && counts[d.id]) || 0
+      }))
+      .filter(x => x.qty > 0);
+  }
+
+  function computeTotal(counts) {
+    return Object.entries(counts || {}).reduce((s, [id, c]) => {
+      const d = DENOMINATIONS.find(x => x.id === id);
+      return s + (d ? d.value * Number(c) : 0);
+    }, 0);
+  }
+
+  function computeCaisseAfter(tx) {
+    const result = {};
+    for (let d of DENOMINATIONS) {
+      const initial = Number(tx.caisseInitiale && tx.caisseInitiale[d.id]) || 0;
+      const paid = Number(tx.paiementClient && tx.paiementClient[d.id]) || 0;
+      const change = Number(tx.monnaieRendue && tx.monnaieRendue[d.id]) || 0;
+      result[d.id] = initial + paid - change;
+    }
+    return result;
+  }
+
+  // ============================================================
+  // TICKET MODAL
+  // ============================================================
+  function showTicketModal(snap) {
+    const methodLabel = snap.method === "card" ? "💳 Carte bancaire" : "💵 Espèces";
+
+    const itemsHtml = snap.items.map(i => `
+      <div class="ticket-line">
+        <span>${i.name} × ${i.qty}</span>
+        <span class="val">${(i.price * i.qty).toFixed(2)} €</span>
+      </div>
+    `).join("");
+
+    const cardHtml = snap.card ? `
+      <div class="ticket-line">
+        <span class="lbl">Carte client (${snap.card.name})</span>
+        <span class="val">−${snap.card.value}%</span>
+      </div>
+    ` : "";
+
+    let cashHtml = "";
+    if (snap.method === "cash" && snap.cashTransaction) {
+      const tx = snap.cashTransaction;
+
+      const caisseBeforeLines = listDenoms(tx.caisseInitiale);
+      const caisseBeforeHtml = caisseBeforeLines.length
+        ? caisseBeforeLines.map(x => `
+            <div class="tx-line">
+              <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
+              <span class="qty">${x.qty}</span>
+            </div>`).join("")
+        : '<div class="tx-empty">Caisse vide</div>';
+
+      const paidLines = listDenoms(tx.paiementClient);
+      const totalPaye = computeTotal(tx.paiementClient);
+      const paidHtml = paidLines.length
+        ? paidLines.map(x => `
+            <div class="tx-line">
+              <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
+              <span class="qty">×${x.qty}</span>
+            </div>`).join("")
+        : '<div class="tx-empty">Aucune coupure</div>';
+
+      const changeLines = listDenoms(tx.monnaieRendue);
+      const totalRendu = computeTotal(tx.monnaieRendue);
+      const changeHtml = changeLines.length
+        ? changeLines.map(x => `
+            <div class="tx-line">
+              <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
+              <span class="qty">×${x.qty}</span>
+            </div>`).join("")
+        : '<div class="tx-empty">Aucune monnaie à rendre (paiement exact)</div>';
+
+      const caisseAfter = computeCaisseAfter(tx);
+      const caisseAfterLines = listDenoms(caisseAfter);
+      const caisseAfterHtml = caisseAfterLines.length
+        ? caisseAfterLines.map(x => `
+            <div class="tx-line after-qty">
+              <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
+              <span class="qty">${x.qty}</span>
+            </div>`).join("")
+        : '<div class="tx-empty">Caisse vide</div>';
+
+      cashHtml = `
+        <div class="tx-section">
+          <div class="tx-section-title">💵 Détail de la transaction en espèces</div>
+
+          <div class="tx-block">
+            <div class="tx-block-title">🏦 Stock de la caisse avant la transaction</div>
+            <div class="tx-caisse-grid">${caisseBeforeHtml}</div>
+          </div>
+
+          <hr class="tx-separator">
+
+          <div class="tx-block">
+            <div class="tx-block-title">Donné par le client</div>
+            <div class="tx-list">${paidHtml}</div>
+            <div class="tx-total-line">
+              <span>Total donné</span>
+              <span>${(totalPaye/100).toFixed(2)} €</span>
+            </div>
+          </div>
+
+          <div class="tx-block">
+            <div class="tx-block-title">Monnaie rendue</div>
+            <div class="tx-list">${changeHtml}</div>
+            <div class="tx-total-line ${changeLines.length ? '' : 'empty'}">
+              <span>Total rendu</span>
+              <span>${(totalRendu/100).toFixed(2)} €</span>
+            </div>
+          </div>
+
+          <hr class="tx-separator">
+
+          <div class="tx-block">
+            <div class="tx-block-title">🏦 Stock de la caisse après la transaction</div>
+            <div class="tx-caisse-grid">${caisseAfterHtml}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    document.getElementById("modal-content").innerHTML = `
+      <h2>✅ Commande payée</h2>
+      <div style="text-align:center;color:var(--gray);margin-bottom:16px;">Commande n° ${snap.num}</div>
+      ${itemsHtml}
+      ${cardHtml}
+      <div class="ticket-line total">
+        <span>Total</span>
+        <span>${snap.total.toFixed(2)} €</span>
+      </div>
+      <div style="text-align:center;color:var(--gray);font-size:0.9rem;margin-top:12px;">${methodLabel}</div>
+      ${cashHtml}
+      <button onclick="closeTicketModal()">Fermer</button>
+    `;
+    document.getElementById("modal-overlay").classList.add("visible");
+  }
+
+  window.closeTicketModal = function() {
+    document.getElementById("modal-overlay").classList.remove("visible");
+  };
+</script>
 </body>
 </html>
