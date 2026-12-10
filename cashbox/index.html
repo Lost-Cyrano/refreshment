@@ -4,48 +4,37 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
   <title>Caisse MDL — Buvette</title>
+  <!-- gzip côté navigateur -->
+  <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
 
   <style>
     :root {
-      --primary: #3b82f6;
-      --primary-dark: #1d4ed8;
-      --danger: #ef4444;
-      --success: #22c55e;
-      --gray: #6b7280;
-      --light: #f9fafb;
-      --dark: #1f2937;
-      --card-bg: #fffbeb;
-      --card-border: #fde047;
+      --primary: #3b82f6; --primary-dark: #1d4ed8; --danger: #ef4444;
+      --success: #22c55e; --gray: #6b7280; --light: #f9fafb; --dark: #1f2937;
+      --card-bg: #fffbeb; --card-border: #fde047;
       --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
     }
-
     * { box-sizing: border-box; margin:0; padding:0; }
     html, body { height: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: var(--light); color: var(--dark); }
 
     #main-app { height: 100%; display: flex; flex-direction: column; }
-
     header { background: var(--primary); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; box-shadow: var(--shadow); gap: 12px; }
-
     .btn-back { background: rgba(255,255,255,0.25); border: none; color: white; padding: 8px 16px; border-radius: 8px; font-size: 1rem; cursor: pointer; white-space: nowrap; text-decoration: none; }
     .btn-back:hover { background: rgba(255,255,255,0.35); }
 
     .main-content { flex: 1; display: grid; grid-template-columns: 2fr 3fr; gap: 0; overflow: hidden; }
-
     .left-panel, .right-panel { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
     .left-panel { background: white; border-right: 1px solid #e5e7eb; }
     .right-panel { background: white; }
 
     .section-header { background: #f3f4f6; padding: 12px 16px; font-weight: 600; font-size: 1.1rem; border-bottom: 1px solid #e5e7eb; flex-shrink: 0; }
-
     #search-container { padding: 12px 16px; background: #f9fafb; border-bottom: 1px solid #e5e7eb; flex-shrink: 0; }
     #inventory-search { width: 100%; padding: 10px 14px; font-size: 1rem; border: 1px solid #d1d5db; border-radius: 8px; outline: none; }
 
     #products-grid { flex: 1; overflow-y: auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
-
     .product-btn {
       border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; background: white; text-align: center;
-      cursor: pointer; transition: all 0.15s; height: 170px; display: flex; flex-direction: column; box-shadow: var(--shadow);
-      padding: 0;
+      cursor: pointer; transition: all 0.15s; height: 170px; display: flex; flex-direction: column; box-shadow: var(--shadow); padding: 0;
     }
     .product-btn:hover:not(.out-of-stock) { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(0,0,0,0.12); }
     .product-btn img { width: 100%; height: 90px; object-fit: cover; background: #e5e7eb; }
@@ -53,28 +42,20 @@
     .product-name { font-size: 0.95rem; font-weight: 600; }
     .product-price { font-size: 1.05rem; color: var(--primary); font-weight: 700; }
     .product-stock { font-size: 0.85rem; color: var(--gray); }
-
     .out-of-stock { opacity: 0.6; cursor: not-allowed; background: #f9fafb; }
     .selected { border: 3px solid var(--success); box-shadow: 0 0 0 4px rgba(34,197,94,0.2); }
 
     #cart-header { display: flex; border-bottom: 1px solid #e5e7eb; }
     #cart-title { flex: 3; padding: 12px 16px; font-weight: 600; font-size: 1.1rem; border-right: 1px solid #e5e7eb; background: #f3f4f6; }
-
-    #card-section {
-      flex: 1; padding: 12px 16px; background: var(--card-bg); border-bottom: 1px solid var(--card-border);
-      display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
-    }
-
+    #card-section { flex: 1; padding: 12px 16px; background: var(--card-bg); border-bottom: 1px solid var(--card-border); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
     #scan-btn, .remove-card-btn { padding: 12px 20px; border-radius: 10px; font-size: 1.05rem; cursor: pointer; width: 100%; max-width: 220px; font-weight: 600; }
     #scan-btn { background: var(--primary); color: white; border: none; }
     .remove-card-btn { background: var(--danger); color: white; border: none; margin-top: 6px; }
-
     #active-card { width: 100%; display: none; flex-direction: column; gap: 10px; align-items: center; }
     .card-owner { font-weight: 600; font-size: 1.1rem; }
     .card-info-text { font-size: 1rem; color: var(--gray); }
 
     #cart-items-container { flex: 1; overflow-y: auto; padding: 12px 16px; }
-
     .cart-item { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; gap: 12px; }
     .cart-item-name { flex: 1; font-size: 1rem; font-weight: 500; }
     .qty-btn { width: 32px; height: 32px; border: 1px solid #d1d5db; border-radius: 6px; background: white; font-size: 1.1rem; cursor: pointer; }
@@ -89,180 +70,53 @@
     .grand-total { font-size: 2.8rem; font-weight: 800; color: var(--primary-dark); }
 
     .payment-section { margin: 12px 0; }
-
-    .payment-methods {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
+    .payment-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
     .payment-method {
-      padding: 16px 12px;
-      border: 2px solid #d1d5db;
-      border-radius: 12px;
-      background: white;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.15s;
-      font-size: 1rem;
-      font-weight: 600;
-      color: var(--dark);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
+      padding: 16px 12px; border: 2px solid #d1d5db; border-radius: 12px; background: white;
+      cursor: pointer; text-align: center; transition: all 0.15s; font-size: 1rem; font-weight: 600;
+      color: var(--dark); display: flex; flex-direction: column; align-items: center; gap: 6px;
     }
-
-    .payment-method:hover:not(:disabled) {
-      border-color: var(--primary);
-      background: #eff6ff;
-    }
-
-    .payment-method.selected {
-      border-color: var(--success);
-      background: #f0fdf4;
-      box-shadow: 0 0 0 3px rgba(34,197,94,0.15);
-    }
-
-    /* Style pour le bouton désactivé */
-    .payment-method:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      background: #f3f4f6;
-      border-color: #e5e7eb;
-      filter: grayscale(100%);
-    }
-
+    .payment-method:hover:not(:disabled) { border-color: var(--primary); background: #eff6ff; }
+    .payment-method.selected { border-color: var(--success); background: #f0fdf4; box-shadow: 0 0 0 3px rgba(34,197,94,0.15); }
+    .payment-method:disabled { opacity: 0.5; cursor: not-allowed; background: #f3f4f6; border-color: #e5e7eb; filter: grayscale(100%); }
     .payment-method .icon { font-size: 1.8rem; }
     .payment-method .label { font-size: 0.95rem; }
-
-    .card-msg {
-      background: #eff6ff;
-      border: 1px solid var(--primary);
-      border-radius: 10px;
-      padding: 14px;
-      text-align: center;
-      color: var(--primary-dark);
-      font-weight: 600;
-      margin-bottom: 12px;
-      display: none;
-    }
+    .card-msg { background: #eff6ff; border: 1px solid var(--primary); border-radius: 10px; padding: 14px; text-align: center; color: var(--primary-dark); font-weight: 600; margin-bottom: 12px; display: none; }
     .card-msg.visible { display: block; }
-
-    .pay-btn {
-      background: var(--success); color: white; border: none; width: 100%; padding: 18px;
-      font-size: 1.5rem; font-weight: bold; border-radius: 10px; cursor: pointer;
-      transition: all 0.15s;
-    }
+    .pay-btn { background: var(--success); color: white; border: none; width: 100%; padding: 18px; font-size: 1.5rem; font-weight: bold; border-radius: 10px; cursor: pointer; transition: all 0.15s; }
     .pay-btn:disabled { background: #9ca3af; cursor: not-allowed; }
     .pay-btn:not(:disabled):hover { background: #16a34a; transform: translateY(-1px); }
 
-    #modal-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
-      display: none; align-items: center; justify-content: center; z-index: 9000; padding: 20px;
-    }
+    #modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; z-index: 9000; padding: 20px; }
     #modal-overlay.visible { display: flex; }
-    .modal {
-      background: white; border-radius: 16px; padding: 28px; max-width: 560px; width: 100%;
-      max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px rgba(0,0,0,0.25);
-      animation: popIn 0.25s ease-out;
-    }
+    .modal { background: white; border-radius: 16px; padding: 28px; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px rgba(0,0,0,0.25); animation: popIn 0.25s ease-out; }
     @keyframes popIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
     .modal h2 { font-size: 1.5rem; margin-bottom: 16px; text-align: center; color: var(--success); }
     .modal .ticket-line { display: flex; justify-content: space-between; padding: 6px 0; font-size: 1rem; }
     .modal .ticket-line.total { border-top: 2px solid #e5e7eb; margin-top: 8px; padding-top: 12px; font-weight: 800; font-size: 1.2rem; }
     .modal .ticket-line .lbl { color: var(--gray); }
     .modal .ticket-line .val { font-weight: 600; }
-    .modal button {
-      width: 100%; padding: 14px; border: none; border-radius: 10px; background: var(--primary);
-      color: white; font-size: 1.1rem; font-weight: 600; cursor: pointer; margin-top: 16px;
-    }
+    .modal button { width: 100%; padding: 14px; border: none; border-radius: 10px; background: var(--primary); color: white; font-size: 1.1rem; font-weight: 600; cursor: pointer; margin-top: 16px; }
     .modal button:hover { background: var(--primary-dark); }
 
-    .tx-section {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 16px;
-      margin-top: 16px;
-    }
-    .tx-section-title {
-      font-weight: 700;
-      color: #163a5c;
-      margin-bottom: 14px;
-      font-size: 1rem;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      border-bottom: 2px dashed #cfe0f0;
-      padding-bottom: 10px;
-    }
+    .tx-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-top: 16px; }
+    .tx-section-title { font-weight: 700; color: #163a5c; margin-bottom: 14px; font-size: 1rem; display: flex; align-items: center; gap: 8px; border-bottom: 2px dashed #cfe0f0; padding-bottom: 10px; }
     .tx-block { margin-bottom: 14px; }
     .tx-block:last-child { margin-bottom: 0; }
-    .tx-block-title {
-      font-size: 0.8rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: #4a6a8a;
-      margin-bottom: 6px;
-    }
+    .tx-block-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #4a6a8a; margin-bottom: 6px; }
     .tx-list { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tx-line {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: white;
-      border: 1px solid #d9e5f0;
-      border-radius: 20px;
-      padding: 4px 10px 4px 4px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: #1e3f5f;
-      min-width: 120px;
-    }
+    .tx-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: white; border: 1px solid #d9e5f0; border-radius: 20px; padding: 4px 10px 4px 4px; font-size: 0.85rem; font-weight: 600; color: #1e3f5f; min-width: 120px; }
     .tx-line .badge-wrap { display: flex; align-items: center; gap: 5px; }
-    .tx-line .qty {
-      color: #1b4b6e;
-      font-weight: 700;
-      background: #e2edf9;
-      border-radius: 20px;
-      padding: 1px 8px;
-      font-size: 0.8rem;
-    }
+    .tx-line .qty { color: #1b4b6e; font-weight: 700; background: #e2edf9; border-radius: 20px; padding: 1px 8px; font-size: 0.8rem; }
     .tx-line.after-qty .qty { background: #d4ecd9; color: #1d5a3a; }
     .tx-empty { color: #6d8ba8; font-style: italic; font-size: 0.85rem; padding: 4px 0; }
-    .tx-total-line {
-      display: flex;
-      justify-content: space-between;
-      background: #e8f5e9;
-      border: 1px solid #a8d5b0;
-      border-radius: 10px;
-      padding: 8px 14px;
-      margin-top: 8px;
-      font-weight: 700;
-      color: #1d5a3a;
-      font-size: 0.95rem;
-    }
+    .tx-total-line { display: flex; justify-content: space-between; background: #e8f5e9; border: 1px solid #a8d5b0; border-radius: 10px; padding: 8px 14px; margin-top: 8px; font-weight: 700; color: #1d5a3a; font-size: 0.95rem; }
     .tx-total-line.empty { background: #f0f4f8; border-color: #d0dbe6; color: #537692; font-weight: 600; }
     .tx-caisse-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .tx-separator { border: none; border-top: 2px dashed #e5e7eb; margin: 16px 0; }
 
-    .mini-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      color: white;
-      width: 22px;
-      height: 22px;
-      font-size: 0.6rem;
-      flex-shrink: 0;
-    }
-    .mini-badge.billet { border-radius: 4px; }
-    .mini-badge.piece { border-radius: 50%; }
+    .mini-badge { display: inline-flex; align-items: center; justify-content: center; font-weight: 700; color: white; width: 22px; height: 22px; font-size: 0.6rem; flex-shrink: 0; }
+    .mini-badge.billet { border-radius: 4px; } .mini-badge.piece { border-radius: 50%; }
     .mini-badge.billet-500e { background: linear-gradient(135deg, #e8b44a, #c8961e); }
     .mini-badge.billet-200e { background: linear-gradient(135deg, #4a90c8, #2a6a9a); }
     .mini-badge.billet-100e { background: linear-gradient(135deg, #d45a6a, #a83a4a); }
@@ -276,33 +130,13 @@
     .mini-badge.piece-2e   { background: radial-gradient(circle at 35% 35%, #d8b878, #a8862a); color: #4a3000; border: 1.5px solid #a8862a; }
     .mini-badge.piece-1e   { background: radial-gradient(circle at 35% 35%, #d8b878, #a8862a); color: #4a3000; border: 1.5px solid #a8862a; }
 
-    .modal-overlay-iframe {
-      position: fixed; inset: 0; background: rgba(10, 25, 40, 0.7);
-      backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
-      display: none; justify-content: center; align-items: center;
-      z-index: 9500; padding: 0;
-    }
+    .modal-overlay-iframe { position: fixed; inset: 0; background: rgba(10, 25, 40, 0.7); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 9500; padding: 0; }
     .modal-overlay-iframe.visible { display: flex; }
     @media (min-width: 700px) { .modal-overlay-iframe { padding: 24px; } }
-    .modal-iframe-container {
-      background: white; overflow: hidden; box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.5);
-      width: 100%; height: 100%; max-width: 100%; max-height: 100%;
-      display: flex; flex-direction: column;
-    }
-    @media (min-width: 700px) {
-      .modal-iframe-container { border-radius: 24px; max-width: 980px; height: 92vh; max-height: 860px; }
-    }
-    .modal-iframe-header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 14px 18px; background: #1b4b6e; color: white; font-weight: 600;
-      flex-shrink: 0; min-height: 56px;
-    }
-    .modal-iframe-header .close-modal {
-      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
-      color: white; border-radius: 50%; width: 40px; height: 40px;
-      font-size: 1.1rem; cursor: pointer; display: flex;
-      align-items: center; justify-content: center; transition: background 0.15s;
-    }
+    .modal-iframe-container { background: white; overflow: hidden; box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.5); width: 100%; height: 100%; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; }
+    @media (min-width: 700px) { .modal-iframe-container { border-radius: 24px; max-width: 980px; height: 92vh; max-height: 860px; } }
+    .modal-iframe-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: #1b4b6e; color: white; font-weight: 600; flex-shrink: 0; min-height: 56px; }
+    .modal-iframe-header .close-modal { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: white; border-radius: 50%; width: 40px; height: 40px; font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
     .modal-iframe-header .close-modal:hover { background: rgba(255,255,255,0.3); }
     .modal-iframe-container iframe { flex: 1; width: 100%; border: none; background: #f0f4fa; }
   </style>
@@ -352,12 +186,10 @@
 
           <div class="payment-section">
             <div class="payment-methods">
-              <!-- BOUTON CARTE : DÉSACTIVÉ -->
               <button class="payment-method" id="pm-card" onclick="selectPayment('card')" disabled>
                 <span class="icon">💳</span>
                 <span class="label">Carte bancaire<br><small style="font-size:0.7rem;opacity:0.7;">(Indisponible)</small></span>
               </button>
-              <!-- BOUTON ESPÈCES : ACTIF -->
               <button class="payment-method" id="pm-cash" onclick="selectPayment('cash')">
                 <span class="icon">💵</span>
                 <span class="label">Espèces</span>
@@ -405,7 +237,6 @@
     appId: "1:142816093888:web:9f7c3632732a526b7c2f25",
     measurementId: "G-FBKEPBY0CQ"
   };
-
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
@@ -427,12 +258,7 @@
     { label: '1 cent',  short: '1c',  value: 1,  type: 'piece', id: '1cc',  cls: 'piece-1e'  }
   ];
 
-  const DEFAULT_CAISSE = {
-    '50e': 4, '20e': 6, '10e': 10, '5e': 10,
-    '2e': 20, '1e': 20,
-    '50cc': 20, '20cc': 20, '10cc': 20, '5cc': 20, '2cc': 20, '1cc': 20
-  };
-
+  const DEFAULT_CAISSE = { '50e': 4, '20e': 6, '10e': 10, '5e': 10, '2e': 20, '1e': 20, '50cc': 20, '20cc': 20, '10cc': 20, '5cc': 20, '2cc': 20, '1cc': 20 };
   const CASH_PAYMENT_URL = './cash-payment.html';
 
   let inventory = [];
@@ -464,32 +290,20 @@
   const closeCashModalBtn = document.getElementById("close-cash-modal");
 
   onAuthStateChanged(auth, async (user) => {
-    if (!user) {
-      window.location.replace("/login.html?redirect=" + encodeURIComponent(window.location.href));
-      return;
-    }
+    if (!user) { window.location.replace("/login.html?redirect=" + encodeURIComponent(window.location.href)); return; }
     try {
       const snap = await getDoc(doc(db, 'users', user.uid));
-      if (!snap.exists() || snap.data().status !== 'active') {
-        window.location.replace("/login.html?redirect=" + encodeURIComponent(window.location.href));
-        return;
-      }
+      if (!snap.exists() || snap.data().status !== 'active') { window.location.replace("/login.html?redirect=" + encodeURIComponent(window.location.href)); return; }
       currentCashier = snap.data().name || "Caissier";
       cashierInfo.textContent = "Caissier : " + currentCashier;
       initApp();
-    } catch (err) {
-      console.error(err);
-      window.location.replace("/login.html?redirect=" + encodeURIComponent(window.location.href));
-    }
+    } catch (err) { console.error(err); window.location.replace("/login.html?redirect=" + encodeURIComponent(window.location.href)); }
   });
 
   async function initApp() {
     orderNumEl.textContent = orderCounter;
     const loaded = await loadProductsFromJSON();
-    if (!loaded) {
-      productsGrid.innerHTML = '<div style="text-align:center; padding:40px; color:#ef4444;">Impossible de charger /products/list.json</div>';
-      return;
-    }
+    if (!loaded) { productsGrid.innerHTML = '<div style="text-align:center; padding:40px; color:#ef4444;">Impossible de charger /products/list.json</div>'; return; }
     await loadStocksFromAPI();
     await loadCashStockFromAPI();
     loadProducts();
@@ -502,55 +316,28 @@
       const res = await fetch("/products/list.json");
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      inventory = data.map((item) => ({
-        id: String(item['firebase-link']),
-        name: item.name,
-        price: parseFloat(item.price),
-        image: item.image,
-        stock: 0
-      }));
+      inventory = data.map((item) => ({ id: String(item['firebase-link']), name: item.name, price: parseFloat(item.price), image: item.image, stock: 0 }));
       return true;
-    } catch (e) {
-      console.error("Erreur chargement", e);
-      return false;
-    }
+    } catch (e) { console.error("Erreur chargement", e); return false; }
   }
 
   async function loadStocksFromAPI() {
     try {
-      const res = await fetch(`${API_BASE}/api/orders`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ action: 'get-stocks' })
-      });
+      const res = await fetch(`${API_BASE}/api/orders`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: 'get-stocks' }) });
       const data = await res.json();
       const stocks = data.stocks || {};
-      inventory.forEach(p => {
-        p.stock = stocks[p.id] !== undefined ? stocks[p.id] : 0;
-      });
-    } catch (err) {
-      console.error("Impossible de charger les stocks", err);
-    }
+      inventory.forEach(p => { p.stock = stocks[p.id] !== undefined ? stocks[p.id] : 0; });
+    } catch (err) { console.error("Impossible de charger les stocks", err); }
   }
 
   async function loadCashStockFromAPI() {
     try {
-      const res = await fetch(`${API_BASE}/api/orders`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ action: 'get-cash-stock' })
-      });
+      const res = await fetch(`${API_BASE}/api/orders`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: 'get-cash-stock' }) });
       const data = await res.json();
       if (data.success && data.cashStock) {
-        for (let d of DENOMINATIONS) {
-          cashStock[d.id] = data.cashStock[d.id] !== undefined ? Number(data.cashStock[d.id]) : DEFAULT_CAISSE[d.id];
-        }
-        console.log("Stock de monnaie chargé depuis Firebase :", cashStock);
+        for (let d of DENOMINATIONS) { cashStock[d.id] = data.cashStock[d.id] !== undefined ? Number(data.cashStock[d.id]) : DEFAULT_CAISSE[d.id]; }
       }
-    } catch (err) {
-      console.error("Impossible de charger le stock de monnaie, utilisation des valeurs par défaut", err);
-      cashStock = JSON.parse(JSON.stringify(DEFAULT_CAISSE));
-    }
+    } catch (err) { console.error("Impossible de charger le stock de monnaie", err); cashStock = JSON.parse(JSON.stringify(DEFAULT_CAISSE)); }
   }
 
   function loadProducts(filter = "") {
@@ -562,14 +349,7 @@
       btn.className = "product-btn";
       if (p.stock <= 0) btn.classList.add("out-of-stock");
       if (cart.some(item => item.id === p.id)) btn.classList.add("selected");
-      btn.innerHTML = `
-        <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.style.display='none'">
-        <div class="product-info">
-          <div class="product-name">${p.name}</div>
-          <div class="product-price">${p.price.toFixed(2)} €</div>
-          <div class="product-stock">${p.stock} restant</div>
-        </div>
-      `;
+      btn.innerHTML = `<img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.style.display='none'"><div class="product-info"><div class="product-name">${p.name}</div><div class="product-price">${p.price.toFixed(2)} €</div><div class="product-stock">${p.stock} restant</div></div>`;
       if (p.stock > 0) btn.onclick = () => addToCart(p);
       productsGrid.appendChild(btn);
     });
@@ -577,31 +357,19 @@
 
   function addToCart(product) {
     let item = cart.find(i => i.id === product.id);
-    if (item) {
-      if (item.qty >= product.stock) return;
-      item.qty++;
-    } else {
-      cart.push({ id: product.id, name: product.name, price: product.price, qty: 1 });
-    }
-    renderCart();
-    updateProductButtonsState();
-    updateTotal();
+    if (item) { if (item.qty >= product.stock) return; item.qty++; }
+    else { cart.push({ id: product.id, name: product.name, price: product.price, qty: 1 }); }
+    renderCart(); updateProductButtonsState(); updateTotal();
   }
 
   window.changeQty = function(id, delta) {
-    const item = cart.find(i => i.id === id);
-    if (!item) return;
+    const item = cart.find(i => i.id === id); if (!item) return;
     const prod = inventory.find(p => p.id === id);
     let newQty = item.qty + delta;
-    if (newQty <= 0) {
-      cart = cart.filter(i => i.id !== id);
-    } else if (newQty > prod.stock) {
-      newQty = prod.stock;
-    }
+    if (newQty <= 0) { cart = cart.filter(i => i.id !== id); }
+    else if (newQty > prod.stock) { newQty = prod.stock; }
     if (newQty > 0) item.qty = newQty;
-    renderCart();
-    updateProductButtonsState();
-    updateTotal();
+    renderCart(); updateProductButtonsState(); updateTotal();
   };
 
   function updateProductButtonsState() {
@@ -609,58 +377,30 @@
     productButtons.forEach(btn => {
       const name = btn.querySelector('.product-name').textContent;
       const prod = inventory.find(p => p.name === name);
-      if (prod) {
-        if (cart.some(item => item.id === prod.id)) {
-          btn.classList.add('selected');
-        } else {
-          btn.classList.remove('selected');
-        }
-      }
+      if (prod) { if (cart.some(item => item.id === prod.id)) btn.classList.add('selected'); else btn.classList.remove('selected'); }
     });
   }
 
   function renderCart() {
-    cartContainer.innerHTML = cart.length === 0
-      ? '<div style="text-align:center; padding:40px; color:#888;">Panier vide</div>'
-      : "";
+    cartContainer.innerHTML = cart.length === 0 ? '<div style="text-align:center; padding:40px; color:#888;">Panier vide</div>' : "";
     cart.forEach(item => {
-      const div = document.createElement("div");
-      div.className = "cart-item";
-      div.innerHTML = `
-        <div class="cart-item-name">${item.name}</div>
-        <div class="cart-qty-controls">
-          <button class="qty-btn minus" onclick="changeQty('${item.id}', -1)">−</button>
-          <span class="cart-qty">${item.qty}</span>
-          <button class="qty-btn plus" onclick="changeQty('${item.id}', 1)">+</button>
-        </div>
-        <div class="cart-item-total">${(item.price * item.qty).toFixed(2)} €</div>
-      `;
+      const div = document.createElement("div"); div.className = "cart-item";
+      div.innerHTML = `<div class="cart-item-name">${item.name}</div><div class="cart-qty-controls"><button class="qty-btn minus" onclick="changeQty('${item.id}', -1)">−</button><span class="cart-qty">${item.qty}</span><button class="qty-btn plus" onclick="changeQty('${item.id}', 1)">+</button></div><div class="cart-item-total">${(item.price * item.qty).toFixed(2)} €</div>`;
       cartContainer.appendChild(div);
     });
   }
 
   window.simulateScanCard = function() {
     if (customerCard) return;
-    const cards = [
-      {name: "Lucas DUPONT", type: "percent", value: 20},
-      {name: "Emma MARTIN",  type: "percent", value: 20},
-      {name: "Sophie LEFEBVRE", type: "percent", value: 20}
-    ];
+    const cards = [{name: "Lucas DUPONT", type: "percent", value: 20},{name: "Emma MARTIN",  type: "percent", value: 20},{name: "Sophie LEFEBVRE", type: "percent", value: 20}];
     customerCard = cards[Math.floor(Math.random()*cards.length)];
-
-    scanBtn.style.display = "none";
-    activeCard.style.display = "flex";
-    cardOwner.textContent = customerCard.name;
-    cardInfo.textContent = `− ${customerCard.value}%`;
-
+    scanBtn.style.display = "none"; activeCard.style.display = "flex";
+    cardOwner.textContent = customerCard.name; cardInfo.textContent = `− ${customerCard.value}%`;
     updateTotal();
   };
 
   window.removeCustomerCard = function() {
-    customerCard = null;
-    scanBtn.style.display = "block";
-    activeCard.style.display = "none";
-    updateTotal();
+    customerCard = null; scanBtn.style.display = "block"; activeCard.style.display = "none"; updateTotal();
   };
 
   function calculateTotal() {
@@ -669,17 +409,11 @@
     return subtotal * (1 - customerCard.value / 100);
   }
 
-  function updateTotal() {
-    const total = calculateTotal();
-    grandTotalEl.textContent = total.toFixed(2) + " €";
-    updatePayButtonState();
-  }
+  function updateTotal() { const total = calculateTotal(); grandTotalEl.textContent = total.toFixed(2) + " €"; updatePayButtonState(); }
 
   window.selectPayment = function(method) {
     if (cart.length === 0) return;
-    // On empêche la sélection de la carte si elle est désactivée
     if (method === 'card') return;
-    
     paymentMethod = method;
     pmCard.classList.toggle("selected", method === "card");
     pmCash.classList.toggle("selected", method === "cash");
@@ -696,157 +430,110 @@
   window.validateAndPay = async function() {
     if (cart.length === 0) return;
     if (!paymentMethod) return;
-
     const total = calculateTotal();
     const orderRef = 'MDL-' + Date.now();
-
-    // Le paiement par carte est désactivé, on ne gère que les espèces
     if (paymentMethod === "cash") {
-      pendingCashSnapshot = {
-        num: orderCounter,
-        orderRef: orderRef,
-        items: cart.map(i => ({...i})),
-        subtotal: cart.reduce((s, i) => s + i.price * i.qty, 0),
-        total: total,
-        card: customerCard ? { ...customerCard } : null
-      };
+      pendingCashSnapshot = { num: orderCounter, orderRef: orderRef, items: cart.map(i => ({...i})), subtotal: cart.reduce((s, i) => s + i.price * i.qty, 0), total: total, card: customerCard ? { ...customerCard } : null };
       openCashPaymentModal(total);
     }
   };
 
   async function saveOrderToFirebase(orderRef) {
-    const orderItems = cart.map(item => ({
-      firebaseLink: item.id,
-      qty: item.qty
-    }));
-
+    const orderItems = cart.map(item => ({ firebaseLink: item.id, qty: item.qty }));
     try {
-      const res = await fetch(`${API_BASE}/api/orders`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ 
-          action: 'create', 
-          orderRef,
-          orderItems
-        })
-      });
-
+      const res = await fetch(`${API_BASE}/api/orders`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: 'create', orderRef, orderItems }) });
       if (!res.ok) throw new Error("Erreur lors de l'enregistrement de la commande.");
-
       localStorage.setItem('current_order_cart', JSON.stringify(cart));
       localStorage.setItem('current_order_ref', orderRef);
       localStorage.setItem('current_order_total', calculateTotal().toFixed(2));
       localStorage.setItem('current_order_user', currentCashier);
-      
-      await loadStocksFromAPI();
-      loadProducts(searchInput.value);
+      await loadStocksFromAPI(); loadProducts(searchInput.value);
       return true;
-    } catch (err) {
-      alert("Erreur lors de la validation : " + err.message);
-      return false;
-    }
+    } catch (err) { alert("Erreur lors de la validation : " + err.message); return false; }
   }
 
   function resetAfterPayment() {
-    cart = [];
-    orderCounter++;
-    orderNumEl.textContent = orderCounter;
-    paymentMethod = null;
-    pmCard.classList.remove("selected");
-    pmCash.classList.remove("selected");
-    cardMsg.classList.remove("visible");
-    renderCart();
-    updateProductButtonsState();
-    updateTotal();
-    removeCustomerCard();
+    cart = []; orderCounter++; orderNumEl.textContent = orderCounter; paymentMethod = null;
+    pmCard.classList.remove("selected"); pmCash.classList.remove("selected"); cardMsg.classList.remove("visible");
+    renderCart(); updateProductButtonsState(); updateTotal(); removeCustomerCard();
   }
 
   function openCashPaymentModal(totalEuro) {
     const amountCentimes = Math.round(totalEuro * 100);
     cashIframe.src = CASH_PAYMENT_URL + '?t=' + Date.now();
     cashModalOverlay.classList.add('visible');
-
-    setTimeout(() => {
-      if (cashIframe.contentWindow) {
-        cashIframe.contentWindow.postMessage({
-          type: 'CASH_PAYMENT_INIT',
-          caisse: JSON.parse(JSON.stringify(cashStock)),
-          montantAPayer: amountCentimes
-        }, '*');
-      }
-    }, 800);
+    setTimeout(() => { if (cashIframe.contentWindow) { cashIframe.contentWindow.postMessage({ type: 'CASH_PAYMENT_INIT', caisse: JSON.parse(JSON.stringify(cashStock)), montantAPayer: amountCentimes }, '*'); } }, 800);
   }
 
-  function closeCashPaymentModal() {
-    cashModalOverlay.classList.remove('visible');
-    setTimeout(() => { cashIframe.src = 'about:blank'; }, 200);
-  }
+  function closeCashPaymentModal() { cashModalOverlay.classList.remove('visible'); setTimeout(() => { cashIframe.src = 'about:blank'; }, 200); }
 
-  closeCashModalBtn.addEventListener('click', function() {
-    if (cashModalOverlay.classList.contains('visible')) {
-      closeCashPaymentModal();
-      pendingCashSnapshot = null;
-    }
-  });
+  closeCashModalBtn.addEventListener('click', function() { if (cashModalOverlay.classList.contains('visible')) { closeCashPaymentModal(); pendingCashSnapshot = null; } });
 
   window.addEventListener('message', async function(event) {
-    const data = event.data;
-    if (!data || typeof data !== 'object') return;
-
+    const data = event.data; if (!data || typeof data !== 'object') return;
     if (data.type === 'CASH_PAYMENT_RESULT') {
-      const tx = data.payload;
-      if (!tx || !tx.statut) return;
-
-      if (tx.caisseFinale) {
-        cashStock = {};
-        for (let d of DENOMINATIONS) {
-          cashStock[d.id] = Number(tx.caisseFinale[d.id]) || 0;
-        }
-        await saveCashStockToAPI();
-      }
-
-      if (tx.statut === 'succes') {
-        await finalizeCashSuccess(tx);
-      } else {
-        closeCashPaymentModal();
-        pendingCashSnapshot = null;
-      }
+      const tx = data.payload; if (!tx || !tx.statut) return;
+      if (tx.caisseFinale) { cashStock = {}; for (let d of DENOMINATIONS) { cashStock[d.id] = Number(tx.caisseFinale[d.id]) || 0; } await saveCashStockToAPI(); }
+      if (tx.statut === 'succes') { await finalizeCashSuccess(tx); } else { closeCashPaymentModal(); pendingCashSnapshot = null; }
     }
-
-    if (data.type === 'CASH_PAYMENT_CLOSE') {
-      closeCashPaymentModal();
-      pendingCashSnapshot = null;
-    }
+    if (data.type === 'CASH_PAYMENT_CLOSE') { closeCashPaymentModal(); pendingCashSnapshot = null; }
   });
 
   async function saveCashStockToAPI() {
     try {
-      const res = await fetch(`${API_BASE}/api/orders`, {
+      const res = await fetch(`${API_BASE}/api/orders`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: 'update-cash-stock', cashStock: cashStock }) });
+      const data = await res.json(); if (!data.success) console.error("Erreur sauvegarde stock monnaie :", data.error);
+    } catch (err) { console.error("Erreur réseau sauvegarde stock monnaie :", err); }
+  }
+
+  // ============================================================
+  // COMPRESSION (gzip + base64) POUR FIRESTORE
+  // ============================================================
+  function compressTicket(ticket) {
+    const json = JSON.stringify(ticket);
+    const bytes = pako.gzip(json);                    // Uint8Array
+    // Encodage base64 sécurisé (chunks pour éviter les stack overflow)
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
+  }
+
+  async function saveTicketToFirestore(ticketId, ticket) {
+    try {
+      const compressed = compressTicket(ticket);
+      const payload = {
+        action: 'save',
+        ticketId,
+        compressed,
+        cashier: currentCashier,
+        total: ticket.p || 0,
+        payment: ticket.payment || 'cash',
+        itemsCount: (ticket.items || []).reduce((s, i) => s + (i.qty || 0), 0)
+      };
+      const res = await fetch(`${API_BASE}/api/tickets`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ 
-          action: 'update-cash-stock', 
-          cashStock: cashStock
-        })
+        body: JSON.stringify(payload)
       });
-      const data = await res.json();
-      if (!data.success) {
-        console.error("Erreur sauvegarde stock monnaie :", data.error);
+      if (!res.ok) {
+        const err = await res.text();
+        console.error("Erreur sauvegarde ticket Firestore:", err);
       } else {
-        console.log("Stock de monnaie sauvegardé dans Firebase.");
+        console.log(`Ticket ${ticketId} enregistré dans Firestore (compressé, ${compressed.length} o).`);
       }
     } catch (err) {
-      console.error("Erreur réseau sauvegarde stock monnaie :", err);
+      console.error("Erreur réseau sauvegarde ticket:", err);
     }
   }
 
   async function finalizeCashSuccess(tx) {
     if (!pendingCashSnapshot) { closeCashPaymentModal(); return; }
-
     const snapshot = pendingCashSnapshot;
     snapshot.cashTransaction = tx;
     snapshot.method = 'cash';
-
     await saveOrderToFirebase(snapshot.orderRef);
 
     const ticket = {};
@@ -856,11 +543,18 @@
     ticket.payment = 'cash';
     if (snapshot.card) ticket.c = snapshot.card.name;
 
-    commandHistory.push({
-      num: snapshot.num,
-      ticket,
-      date: new Date().toISOString(),
-      cashTransaction: tx
+    commandHistory.push({ num: snapshot.num, ticket, date: new Date().toISOString(), cashTransaction: tx });
+
+    // ⚡ ENREGISTREMENT COMPRESSÉ DANS FIRESTORE (avant fermeture modale)
+    await saveTicketToFirestore(snapshot.orderRef, {
+      orderRef: snapshot.orderRef,
+      items: snapshot.items,
+      subtotal: snapshot.subtotal,
+      total: snapshot.total,
+      card: snapshot.card,
+      cashTransaction: tx,
+      cashier: currentCashier,
+      date: new Date().toISOString()
     });
 
     pendingCashSnapshot = null;
@@ -870,31 +564,12 @@
   }
 
   function badgeFor(id) {
-    const d = DENOMINATIONS.find(x => x.id === id);
-    if (!d) return '';
-    const isBillet = d.type === 'billet';
-    const badgeCls = isBillet ? 'billet ' + d.cls : 'piece ' + d.cls;
+    const d = DENOMINATIONS.find(x => x.id === id); if (!d) return '';
+    const isBillet = d.type === 'billet'; const badgeCls = isBillet ? 'billet ' + d.cls : 'piece ' + d.cls;
     return `<span class="mini-badge ${badgeCls}">${d.short}</span>`;
   }
-
-  function listDenoms(counts) {
-    return DENOMINATIONS
-      .map(d => ({
-        id: d.id,
-        label: d.label,
-        type: d.type,
-        qty: Number(counts && counts[d.id]) || 0
-      }))
-      .filter(x => x.qty > 0);
-  }
-
-  function computeTotal(counts) {
-    return Object.entries(counts || {}).reduce((s, [id, c]) => {
-      const d = DENOMINATIONS.find(x => x.id === id);
-      return s + (d ? d.value * Number(c) : 0);
-    }, 0);
-  }
-
+  function listDenoms(counts) { return DENOMINATIONS.map(d => ({ id: d.id, label: d.label, type: d.type, qty: Number(counts && counts[d.id]) || 0 })).filter(x => x.qty > 0); }
+  function computeTotal(counts) { return Object.entries(counts || {}).reduce((s, [id, c]) => { const d = DENOMINATIONS.find(x => x.id === id); return s + (d ? d.value * Number(c) : 0); }, 0); }
   function computeCaisseAfter(tx) {
     const result = {};
     for (let d of DENOMINATIONS) {
@@ -908,122 +583,42 @@
 
   function showTicketModal(snap) {
     const methodLabel = snap.method === "card" ? "💳 Carte bancaire" : "💵 Espèces";
-
-    const itemsHtml = snap.items.map(i => `
-      <div class="ticket-line">
-        <span>${i.name} × ${i.qty}</span>
-        <span class="val">${(i.price * i.qty).toFixed(2)} €</span>
-      </div>
-    `).join("");
-
-    const cardHtml = snap.card ? `
-      <div class="ticket-line">
-        <span class="lbl">Carte client (${snap.card.name})</span>
-        <span class="val">−${snap.card.value}%</span>
-      </div>
-    ` : "";
-
+    const itemsHtml = snap.items.map(i => `<div class="ticket-line"><span>${i.name} × ${i.qty}</span><span class="val">${(i.price * i.qty).toFixed(2)} €</span></div>`).join("");
+    const cardHtml = snap.card ? `<div class="ticket-line"><span class="lbl">Carte client (${snap.card.name})</span><span class="val">−${snap.card.value}%</span></div>` : "";
     let cashHtml = "";
     if (snap.method === "cash" && snap.cashTransaction) {
       const tx = snap.cashTransaction;
-
       const caisseBeforeLines = listDenoms(tx.caisseInitiale);
-      const caisseBeforeHtml = caisseBeforeLines.length
-        ? caisseBeforeLines.map(x => `
-            <div class="tx-line">
-              <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
-              <span class="qty">${x.qty}</span>
-            </div>`).join("")
-        : '<div class="tx-empty">Caisse vide</div>';
-
-      const paidLines = listDenoms(tx.paiementClient);
-      const totalPaye = computeTotal(tx.paiementClient);
-      const paidHtml = paidLines.length
-        ? paidLines.map(x => `
-            <div class="tx-line">
-              <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
-              <span class="qty">×${x.qty}</span>
-            </div>`).join("")
-        : '<div class="tx-empty">Aucune coupure</div>';
-
-      const changeLines = listDenoms(tx.monnaieRendue);
-      const totalRendu = computeTotal(tx.monnaieRendue);
-      const changeHtml = changeLines.length
-        ? changeLines.map(x => `
-            <div class="tx-line">
-              <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
-              <span class="qty">×${x.qty}</span>
-            </div>`).join("")
-        : '<div class="tx-empty">Aucune monnaie à rendre (paiement exact)</div>';
-
-      const caisseAfter = computeCaisseAfter(tx);
-      const caisseAfterLines = listDenoms(caisseAfter);
-      const caisseAfterHtml = caisseAfterLines.length
-        ? caisseAfterLines.map(x => `
-            <div class="tx-line after-qty">
-              <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
-              <span class="qty">${x.qty}</span>
-            </div>`).join("")
-        : '<div class="tx-empty">Caisse vide</div>';
-
+      const caisseBeforeHtml = caisseBeforeLines.length ? caisseBeforeLines.map(x => `<div class="tx-line"><span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span><span class="qty">${x.qty}</span></div>`).join("") : '<div class="tx-empty">Caisse vide</div>';
+      const paidLines = listDenoms(tx.paiementClient); const totalPaye = computeTotal(tx.paiementClient);
+      const paidHtml = paidLines.length ? paidLines.map(x => `<div class="tx-line"><span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span><span class="qty">×${x.qty}</span></div>`).join("") : '<div class="tx-empty">Aucune coupure</div>';
+      const changeLines = listDenoms(tx.monnaieRendue); const totalRendu = computeTotal(tx.monnaieRendue);
+      const changeHtml = changeLines.length ? changeLines.map(x => `<div class="tx-line"><span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span><span class="qty">×${x.qty}</span></div>`).join("") : '<div class="tx-empty">Aucune monnaie à rendre (paiement exact)</div>';
+      const caisseAfter = computeCaisseAfter(tx); const caisseAfterLines = listDenoms(caisseAfter);
+      const caisseAfterHtml = caisseAfterLines.length ? caisseAfterLines.map(x => `<div class="tx-line after-qty"><span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span><span class="qty">${x.qty}</span></div>`).join("") : '<div class="tx-empty">Caisse vide</div>';
       cashHtml = `
         <div class="tx-section">
           <div class="tx-section-title">💵 Détail de la transaction en espèces</div>
-
-          <div class="tx-block">
-            <div class="tx-block-title">🏦 Stock de la caisse avant la transaction</div>
-            <div class="tx-caisse-grid">${caisseBeforeHtml}</div>
-          </div>
-
+          <div class="tx-block"><div class="tx-block-title">🏦 Stock de la caisse avant la transaction</div><div class="tx-caisse-grid">${caisseBeforeHtml}</div></div>
           <hr class="tx-separator">
-
-          <div class="tx-block">
-            <div class="tx-block-title">Donné par le client</div>
-            <div class="tx-list">${paidHtml}</div>
-            <div class="tx-total-line">
-              <span>Total donné</span>
-              <span>${(totalPaye/100).toFixed(2)} €</span>
-            </div>
-          </div>
-
-          <div class="tx-block">
-            <div class="tx-block-title">Monnaie rendue</div>
-            <div class="tx-list">${changeHtml}</div>
-            <div class="tx-total-line ${changeLines.length ? '' : 'empty'}">
-              <span>Total rendu</span>
-              <span>${(totalRendu/100).toFixed(2)} €</span>
-            </div>
-          </div>
-
+          <div class="tx-block"><div class="tx-block-title">Donné par le client</div><div class="tx-list">${paidHtml}</div><div class="tx-total-line"><span>Total donné</span><span>${(totalPaye/100).toFixed(2)} €</span></div></div>
+          <div class="tx-block"><div class="tx-block-title">Monnaie rendue</div><div class="tx-list">${changeHtml}</div><div class="tx-total-line ${changeLines.length ? '' : 'empty'}"><span>Total rendu</span><span>${(totalRendu/100).toFixed(2)} €</span></div></div>
           <hr class="tx-separator">
-
-          <div class="tx-block">
-            <div class="tx-block-title">🏦 Stock de la caisse après la transaction</div>
-            <div class="tx-caisse-grid">${caisseAfterHtml}</div>
-          </div>
-        </div>
-      `;
+          <div class="tx-block"><div class="tx-block-title">🏦 Stock de la caisse après la transaction</div><div class="tx-caisse-grid">${caisseAfterHtml}</div></div>
+        </div>`;
     }
-
     document.getElementById("modal-content").innerHTML = `
       <h2>✅ Commande payée</h2>
       <div style="text-align:center;color:var(--gray);margin-bottom:16px;">Commande n° ${snap.num}</div>
-      ${itemsHtml}
-      ${cardHtml}
-      <div class="ticket-line total">
-        <span>Total</span>
-        <span>${snap.total.toFixed(2)} €</span>
-      </div>
+      ${itemsHtml}${cardHtml}
+      <div class="ticket-line total"><span>Total</span><span>${snap.total.toFixed(2)} €</span></div>
       <div style="text-align:center;color:var(--gray);font-size:0.9rem;margin-top:12px;">${methodLabel}</div>
       ${cashHtml}
-      <button onclick="closeTicketModal()">Fermer</button>
-    `;
+      <button onclick="closeTicketModal()">Fermer</button>`;
     document.getElementById("modal-overlay").classList.add("visible");
   }
 
-  window.closeTicketModal = function() {
-    document.getElementById("modal-overlay").classList.remove("visible");
-  };
+  window.closeTicketModal = function() { document.getElementById("modal-overlay").classList.remove("visible"); };
 </script>
 </body>
 </html>
