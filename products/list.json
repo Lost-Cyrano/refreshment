@@ -1,5 +1,12 @@
 [
   {
+    "name":"Pain au chocolat",
+    "price": 1,
+    "image": "./products/images/pain-chocolat.jpeg",
+    "firebase-link": "0",
+    "stock": 20
+  },
+  {
     "name": "Coca-Cola",
     "price": 1.5,
     "image": "./products/images/coca.png",
