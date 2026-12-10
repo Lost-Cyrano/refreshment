@@ -1,20 +1,64 @@
 import admin from 'firebase-admin';
 
+// ============================================================
+// INITIALISATION FIREBASE ADMIN (robuste)
+// ============================================================
 if (!admin.apps.length) {
-  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount),
-    databaseURL: "https://mdl-et-cvl-2027-default-rtdb.europe-west1.firebasedatabase.app/"
-  });
+  try {
+    const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
+    
+    if (!serviceAccountRaw) {
+      throw new Error('La variable FIREBASE_SERVICE_ACCOUNT est manquante sur Vercel.');
+    }
+
+    let serviceAccount;
+    try {
+      serviceAccount = JSON.parse(serviceAccountRaw);
+    } catch (parseErr) {
+      throw new Error('FIREBASE_SERVICE_ACCOUNT n\'est pas un JSON valide. Vérifiez les retours à la ligne ou les caractères spéciaux.');
+    }
+
+    // Vérification des champs obligatoires
+    if (!serviceAccount.project_id || !serviceAccount.private_key || !serviceAccount.client_email) {
+      throw new Error('FIREBASE_SERVICE_ACCOUNT est incomplet (project_id, private_key ou client_email manquant).');
+    }
+
+    // Correction des retours à la ligne dans la clé privée si nécessaire
+    if (serviceAccount.private_key && serviceAccount.private_key.includes('\\n')) {
+      serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+    }
+
+    admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount),
+      databaseURL: "https://mdl-et-cvl-2027-default-rtdb.europe-west1.firebasedatabase.app/"
+    });
+    
+    console.log('Firebase Admin initialisé avec succès.');
+  } catch (initErr) {
+    console.error('ERREUR CRITIQUE INITIALISATION FIREBASE ADMIN :', initErr.message);
+    // On ne throw pas ici pour laisser la fonction renvoyer une erreur JSON propre
+  }
 }
 
+// ============================================================
+// HANDLER PRINCIPAL
+// ============================================================
 export default async function handler(req, res) {
+  // Gestion CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée' });
+
+  // Vérification que Firebase Admin est bien initialisé
+  if (!admin.apps.length) {
+    return res.status(500).json({ 
+      error: 'Firebase Admin non initialisé', 
+      details: 'Vérifiez la variable FIREBASE_SERVICE_ACCOUNT sur Vercel.'
+    });
+  }
 
   const { action, orderRef, orderItems, firebaseLink, stock } = req.body;
   const db = admin.database();
@@ -34,7 +78,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, message: 'Commande déjà existante' });
       }
 
-      // Décrémentation des stocks (transaction atomique par produit)
+      // Décrémentation des stocks
       for (const item of orderItems) {
         const stockPath = db.ref(`buvette/stocks/${item.firebaseLink}`);
         const stockSnap = await stockPath.once('value');
@@ -43,7 +87,6 @@ export default async function handler(req, res) {
         await stockPath.set(newStock);
       }
 
-      // Création de la commande
       await orderPath.set({ timestamp: Date.now() });
       return res.status(200).json({ success: true, message: 'Commande enregistrée et stocks mis à jour' });
     }
@@ -103,6 +146,10 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Action inconnue' });
   } catch (error) {
     console.error("Erreur API orders:", error);
-    return res.status(500).json({ error: 'Erreur interne', details: error.message });
+    return res.status(500).json({ 
+      error: 'Erreur interne', 
+      details: error.message,
+      code: error.code || 'UNKNOWN'
+    });
   }
 }
