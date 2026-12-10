@@ -35,7 +35,6 @@
     .btn { padding: 14px 24px; border-radius: 8px; border: none; cursor: pointer; font-size: 1rem; font-weight: 700; width: 100%; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 8px; }
     .btn:active { transform: scale(0.98); }
     .btn-success { background: var(--success); color: white; }
-    .btn-warning { background: var(--warning); color: white; }
     .btn-outline { background: transparent; color: var(--gray); border: 1px solid var(--gray); font-weight: 500; font-size: 0.9rem; padding: 10px; margin-top: 1rem; text-decoration: none; }
     .hidden { display: none !important; }
     #qrcode-container { display: none; }
@@ -57,7 +56,6 @@
     
     <div class="actions">
       <button id="download-btn" class="btn btn-success">📥 Télécharger le bon de retrait (PDF)</button>
-      <button id="test-btn" class="btn btn-warning">🧪 Simuler le paiement et télécharger</button>
     </div>
     
     <a href="/" class="btn btn-outline">← Retour à la boutique</a>
@@ -77,7 +75,6 @@
   const statusIcon = document.getElementById('status-icon');
   const statusEl = document.getElementById('status-message');
   const downloadBtn = document.getElementById('download-btn');
-  const testBtn = document.getElementById('test-btn');
 
   // Récupération des données de la commande
   const cartData = JSON.parse(localStorage.getItem('current_order_cart') || '[]');
@@ -93,17 +90,27 @@
       return;
     }
 
+    // Préparation des articles pour l'API (nécessaire pour décrémenter les stocks)
+    const orderItems = cartData.map(item => ({
+      firebaseLink: item.id,
+      qty: item.qty
+    }));
+
     try {
       const res = await fetch(`${API_BASE}/api/orders`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ action: 'create', orderRef })
+        body: JSON.stringify({ 
+          action: 'create', 
+          orderRef,
+          orderItems
+        })
       });
       
       if (!res.ok) {
         console.error("Erreur de sauvegarde côté API.");
       } else {
-        console.log(`Commande ${orderRef} sauvegardée via l'API.`);
+        console.log(`Commande ${orderRef} sauvegardée via l'API (stocks décrémentés).`);
       }
     } catch (err) {
       console.error("Erreur réseau lors de la sauvegarde Firebase :", err);
@@ -127,13 +134,13 @@
       const data = await res.json();
       
       if (data.status === 'PAID') {
-        await saveOrderToFirebase(); // Sauvegarde via API
+        await saveOrderToFirebase(); // Sauvegarde via API + décrémentation stocks
         showSuccess("Paiement confirmé ! Votre commande est validée.");
       } else {
         showError(`Le paiement n'est pas validé (Statut : ${data.status}).`);
       }
     } catch (err) {
-      showError("Erreur lors de la vérification. Utilisez le bouton de test pour simuler un paiement.");
+      showError("Erreur lors de la vérification. Veuillez contacter un administrateur.");
     }
   }
 
@@ -237,7 +244,6 @@
     statusEl.className = "status-text success";
     downloadBtn.classList.remove('hidden');
     downloadBtn.onclick = generatePDF;
-    testBtn.classList.add('hidden');
   }
 
   function showError(msg) {
@@ -249,14 +255,6 @@
     statusEl.textContent = msg;
     statusEl.className = "status-text error";
     downloadBtn.classList.add('hidden');
-    testBtn.classList.remove('hidden');
-    testBtn.textContent = "🧪 Simuler le paiement et télécharger";
-    
-    // Le bouton de test simule le succès ET sauvegarde via l'API
-    testBtn.onclick = async () => {
-      await saveOrderToFirebase(); // Sauvegarde via API
-      showSuccess("Paiement simulé avec succès (Mode Test). Vous pouvez télécharger votre bon.");
-    };
   }
 
   window.addEventListener('DOMContentLoaded', () => {
