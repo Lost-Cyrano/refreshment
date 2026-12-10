@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
   <title>Accueil — Buvette MDL</title>
   
   <style>
@@ -23,15 +22,7 @@
       --font: system-ui, -apple-system, sans-serif;
     }
 
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --light: #111827;
-        --dark: #f9fafb;
-        --card: #1f2937;
-        --border: #4b5563;
-        --shadow: 0 4px 6px -1px rgba(0,0,0,.5);
-      }
-    }
+    /* Plus de media query "prefers-color-scheme" : le thème est forcé en clair */
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -247,6 +238,15 @@
         <div class="rule-content">
           <h3>Réservé aux adhérents</h3>
           <p>L'accès à la boutique est libre à tous, mais sa gestion et la réduction de 20 % sont réservées aux membres actifs de la MDL. La connexion à votre compte sera requise dans le prochain onglet.</p>
+        </div>
+      </div>
+
+      <!-- NOUVELLE RÈGLE -->
+      <div class="rule-item">
+        <div class="rule-icon">⚠️</div>
+        <div class="rule-content">
+          <h3>Horaires et responsabilité</h3>
+          <p>Avant de commander, assurez-vous que la buvette est ou sera ouverte aujourd'hui. La MDL <strong>décline toute responsabilité en cas de commande non livrée</strong> si celle-ci est effectuée en dehors des horaires d'ouverture, ou si la période d'expiration de votre bon (minuit) arrive à terme avant qu'il ne soit possible de retirer votre commande.</p>
         </div>
       </div>
     </div>
