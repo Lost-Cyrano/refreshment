@@ -207,7 +207,7 @@
   const auth = getAuth(app);
   const db = getFirestore(app);
 
-  const SUMUP_FEE_RATE = 1.0175; // Frais SumUp 1.75%
+  const SUMUP_FEE_RATE = 1.0175;
   const MDL_DISCOUNT = 0.20;
   let inventory = [];
   let cart = [];
@@ -229,14 +229,13 @@
   const API_BASE = "https://refreshment-nu.vercel.app";
 
   // ============================================================
-  // GESTION DU CLIC SUR LE BOUTON CONNEXION (Sauvegarde du panier)
+  // GESTION DU CLIC SUR LE BOUTON CONNEXION
   // ============================================================
   window.handleAuthClick = function(e) {
     if (mdlAccount) {
-      e.preventDefault(); // Déjà connecté, on ne fait rien
+      e.preventDefault();
       return;
     }
-    // Sauvegarde du panier avant redirection
     localStorage.setItem('saved_cart_for_login', JSON.stringify(cart));
     window.location.href = "login.html?redirect=" + encodeURIComponent(window.location.href);
   };
@@ -249,15 +248,13 @@
     if (saved) {
       try {
         const savedCart = JSON.parse(saved);
-        // On ne garde que les produits qui existent toujours dans l'inventaire
         cart = savedCart.filter(item => inventory.some(p => p.id === item.id)).map(item => {
           const prod = inventory.find(p => p.id === item.id);
-          // Vérification du stock
           const qty = Math.min(item.qty, prod.stock);
           return { id: item.id, name: prod.name, price: prod.price, qty: qty };
         }).filter(item => item.qty > 0);
         
-        localStorage.removeItem('saved_cart_for_login'); // Nettoyage
+        localStorage.removeItem('saved_cart_for_login');
         renderCart();
         updateTotal();
       } catch (e) {
@@ -313,7 +310,7 @@
   };
 
   // ============================================================
-  // CHARGEMENT DES PRODUITS (SANS RECHARGER LES IMAGES)
+  // INITIALISATION (chargement produits + stocks)
   // ============================================================
   async function initApp() {
     const loaded = await loadProductsFromJSON();
@@ -321,8 +318,9 @@
       productsGrid.innerHTML = '<div style="text-align:center; padding:40px; color:#ef4444; grid-column: 1 / -1;">Impossible de charger ./products/list.json</div>';
       return;
     }
+    await loadStocksFromAPI(); // Charge les stocks depuis Firebase
     loadProducts();
-    restoreCartFromStorage(); // Restaure le panier après le login
+    restoreCartFromStorage();
     updateTotal();
     searchInput.addEventListener("input", e => loadProducts(e.target.value));
   }
@@ -332,13 +330,12 @@
       const res = await fetch("./products/list.json");
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      // Utilisation du firebase-link comme ID unique
       inventory = data.map((item) => ({
-        id: String(item['firebase-link']), 
+        id: String(item['firebase-link']),
         name: item.name,
         price: parseFloat(item.price),
         image: item.image,
-        stock: Number(item.stock) || 0
+        stock: 0 // Sera écrasé par loadStocksFromAPI
       }));
       return true;
     } catch (e) {
@@ -347,6 +344,27 @@
     }
   }
 
+  async function loadStocksFromAPI() {
+    try {
+      const res = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action: 'get-stocks' })
+      });
+      const data = await res.json();
+      const stocks = data.stocks || {};
+      inventory.forEach(p => {
+        p.stock = stocks[p.id] !== undefined ? stocks[p.id] : 0;
+      });
+    } catch (err) {
+      console.error("Impossible de charger les stocks depuis l'API", err);
+      // Fallback : garder les stocks du JSON (0 par défaut)
+    }
+  }
+
+  // ============================================================
+  // AFFICHAGE DES PRODUITS
+  // ============================================================
   function loadProducts(filter = "") {
     productsGrid.innerHTML = "";
     const term = filter.toLowerCase();
@@ -370,7 +388,7 @@
   }
 
   // ============================================================
-  // GESTION DU PANIER (SANS RECHARGER LA GRILLE)
+  // GESTION DU PANIER
   // ============================================================
   function updateCartBadge() {
     const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
@@ -383,8 +401,6 @@
   }
 
   function updateProductButtonsState() {
-    // Met à jour l'état visuel des boutons (sélectionné ou non)
-    // sans reconstruire le DOM ni recharger les images
     const productButtons = productsGrid.querySelectorAll('.product-btn');
     productButtons.forEach(btn => {
       const name = btn.querySelector('.product-name').textContent;
@@ -408,7 +424,7 @@
       cart.push({ id: product.id, name: product.name, price: product.price, qty: 1 });
     }
     renderCart();
-    updateProductButtonsState(); // Mise à jour sans recharger les images
+    updateProductButtonsState();
     updateTotal();
   }
 
@@ -424,7 +440,7 @@
     }
     if (newQty > 0) item.qty = newQty;
     renderCart();
-    updateProductButtonsState(); // Mise à jour sans recharger les images
+    updateProductButtonsState();
     updateTotal();
   };
 
@@ -450,7 +466,7 @@
   }
 
   // ============================================================
-  // CALCUL DU TOTAL (FRAIS SUMUP)
+  // CALCUL DU TOTAL
   // ============================================================
   function calculateTotal() {
     let subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
@@ -469,6 +485,9 @@
     payButton.disabled = cart.length === 0;
   }
 
+  // ============================================================
+  // PAIEMENT SUMUP
+  // ============================================================
   window.openSumUpPayment = async function() {
     if (cart.length === 0) return;
     const checkoutRef = 'MDL-' + Date.now();
