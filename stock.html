@@ -51,6 +51,7 @@
     .product-edit-card { background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
     .product-edit-actions { display: flex; gap: 8px; margin-top: 12px; }
     .hidden { display: none !important; }
+    .error-message { color: var(--danger); text-align: center; padding: 20px; }
 
     @media (max-width: 600px) {
       .product-row { flex-direction: column; align-items: flex-start; }
@@ -68,7 +69,7 @@
   <!-- SECTION 1 : STOCKS EN TEMPS RÉEL -->
   <div class="section-title">Stocks en temps réel</div>
   <div class="card" id="stock-list">
-    <p style="text-align:center; color:#888;">Chargement des stocks...</p>
+    <p style="text-align:center; color:#888;">Chargement des produits...</p>
   </div>
 
   <!-- SECTION 2 : GESTION DES PRODUITS (JSON) -->
@@ -87,28 +88,39 @@
   let stocks = {};   // Objet { firebaseLink: stock }
 
   // ============================================================
-  // 1. CHARGEMENT DES PRODUITS ET DES STOCKS
+  // 1. CHARGEMENT DES PRODUITS (JSON) ET DES STOCKS (API)
   // ============================================================
   async function loadProductsAndStocks() {
+    const container = document.getElementById('stock-list');
+
     try {
-      // Chargement du JSON (local)
+      // 1. Chargement du fichier JSON local
       const res = await fetch('./products/list.json');
+      if (!res.ok) throw new Error("Impossible de charger ./products/list.json");
       products = await res.json();
 
-      // Chargement des stocks (API)
-      const stocksRes = await fetch(`${API_BASE}/api/orders`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ action: 'get-stocks' })
-      });
-      const stocksData = await stocksRes.json();
-      stocks = stocksData.stocks || {};
+      // 2. Chargement des stocks depuis l'API
+      let stocksLoaded = false;
+      try {
+        const stocksRes = await fetch(`${API_BASE}/api/orders`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ action: 'get-stocks' })
+        });
+        const stocksData = await stocksRes.json();
+        stocks = stocksData.stocks || {};
+        stocksLoaded = true;
+      } catch (apiErr) {
+        console.warn("Impossible de charger les stocks depuis l'API. Tous les stocks seront à 0.", apiErr);
+        stocks = {};
+      }
 
+      // 3. Affichage
       renderStockList();
       renderProductsEditor();
     } catch (err) {
       console.error(err);
-      document.getElementById('stock-list').innerHTML = '<p style="color:red;">Erreur de chargement.</p>';
+      container.innerHTML = `<p class="error-message">Erreur de chargement : ${err.message}</p>`;
     }
   }
 
@@ -118,13 +130,14 @@
   function renderStockList() {
     const container = document.getElementById('stock-list');
     if (!products.length) {
-      container.innerHTML = '<p style="text-align:center; color:#888;">Aucun produit.</p>';
+      container.innerHTML = '<p style="text-align:center; color:#888;">Aucun produit trouvé.</p>';
       return;
     }
 
     container.innerHTML = '';
     products.forEach(p => {
       const link = String(p['firebase-link']);
+      // Si le stock n'existe pas dans Firebase, on considère qu'il vaut 0
       const currentStock = stocks[link] !== undefined ? stocks[link] : 0;
 
       const row = document.createElement('div');
@@ -146,4 +159,113 @@
     });
   }
 
-  async function saveStock(firebaseLink)
+  async function saveStock(firebaseLink) {
+    const input = document.getElementById(`stock-${firebaseLink}`);
+    const newStock = parseInt(input.value, 10);
+    if (isNaN(newStock) || newStock < 0) {
+      alert("Veuillez entrer un nombre entier positif.");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action: 'update-stock', firebaseLink, stock: newStock })
+      });
+      const data = await res.json();
+      if (data.success) {
+        stocks[firebaseLink] = newStock;
+        alert(`Stock du produit ${firebaseLink} mis à jour à ${newStock}.`);
+      } else {
+        alert("Erreur : " + (data.error || "inconnue"));
+      }
+    } catch (err) {
+      alert("Erreur réseau : " + err.message);
+    }
+  }
+
+  // ============================================================
+  // 3. ÉDITEUR DE PRODUITS (list.json)
+  // ============================================================
+  function renderProductsEditor() {
+    const container = document.getElementById('products-editor');
+    container.innerHTML = '';
+
+    products.forEach((p, index) => {
+      const card = document.createElement('div');
+      card.className = 'product-edit-card';
+      card.innerHTML = `
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nom</label>
+            <input type="text" id="edit-name-${index}" value="${p.name || ''}" oninput="updateProductField(${index}, 'name', this.value)">
+          </div>
+          <div class="form-group">
+            <label>Prix (€)</label>
+            <input type="number" step="0.01" id="edit-price-${index}" value="${p.price || 0}" oninput="updateProductField(${index}, 'price', parseFloat(this.value))">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Image (chemin)</label>
+            <input type="text" id="edit-image-${index}" value="${p.image || ''}" oninput="updateProductField(${index}, 'image', this.value)">
+          </div>
+          <div class="form-group">
+            <label>ID Firebase (firebase-link)</label>
+            <input type="text" id="edit-link-${index}" value="${p['firebase-link'] || ''}" oninput="updateProductField(${index}, 'firebase-link', this.value)">
+          </div>
+        </div>
+        <div class="product-edit-actions">
+          <button class="btn btn-danger btn-sm" onclick="removeProduct(${index})">🗑️ Supprimer</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function updateProductField(index, field, value) {
+    products[index][field] = value;
+  }
+
+  function addNewProduct() {
+    const newId = products.length > 0 ? Math.max(...products.map(p => parseInt(p['firebase-link'], 10) || 0)) + 1 : 0;
+    products.push({
+      "name": "Nouveau produit",
+      "price": 1,
+      "image": "./products/images/default.png",
+      "firebase-link": String(newId)
+    });
+    renderProductsEditor();
+  }
+
+  function removeProduct(index) {
+    if (!confirm("Supprimer ce produit ?")) return;
+    products.splice(index, 1);
+    renderProductsEditor();
+  }
+
+  function downloadProductsJson() {
+    // On retire le champ "stock" du JSON (il n'est plus utilisé)
+    const cleanProducts = products.map(p => {
+      const copy = { ...p };
+      delete copy.stock;
+      return copy;
+    });
+    const dataStr = JSON.stringify(cleanProducts, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'list.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // Lancement
+  loadProductsAndStocks();
+</script>
+</body>
+</html>
