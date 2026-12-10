@@ -25,7 +25,7 @@
     .btn-primary:hover { background: var(--primary-dark); }
     .btn-success { background: var(--success); color: white; }
     .btn-danger { background: var(--danger); color: white; }
-    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--gray); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--gray); text-decoration: none; }
     .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
 
     .section-title { font-size: 1.2rem; font-weight: 700; margin: 32px 0 16px 0; padding-bottom: 8px; border-bottom: 2px solid var(--primary); }
@@ -51,11 +51,46 @@
     .product-edit-card { background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
     .product-edit-actions { display: flex; gap: 8px; margin-top: 12px; }
     .hidden { display: none !important; }
-    .error-message { color: var(--danger); text-align: center; padding: 20px; }
+
+    /* --- Styles spécifiques à la monnaie --- */
+    .cash-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .cash-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      gap: 8px;
+    }
+    .cash-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .cash-input {
+      width: 70px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      text-align: center;
+    }
+    .cash-item .btn-sm {
+      padding: 4px 10px;
+      font-size: 0.75rem;
+    }
 
     @media (max-width: 600px) {
       .product-row { flex-direction: column; align-items: flex-start; }
       .form-row { grid-template-columns: 1fr; }
+      .cash-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -63,16 +98,34 @@
 <div class="container">
   <header>
     <h1>📦 Gestion des stocks</h1>
-    <a href="/" class="btn btn-outline">← Retour à la boutique</a>
+    <a href="/online-shop.html" class="btn btn-outline">← Retour à la boutique</a>
   </header>
 
-  <!-- SECTION 1 : STOCKS EN TEMPS RÉEL -->
-  <div class="section-title">Stocks en temps réel</div>
+  <!-- ============================================================ -->
+  <!-- SECTION 1 : STOCKS DES PRODUITS                              -->
+  <!-- ============================================================ -->
+  <div class="section-title">Stocks des produits</div>
   <div class="card" id="stock-list">
-    <p style="text-align:center; color:#888;">Chargement des produits...</p>
+    <p style="text-align:center; color:#888;">Chargement des stocks...</p>
   </div>
 
-  <!-- SECTION 2 : GESTION DES PRODUITS (JSON) -->
+  <!-- ============================================================ -->
+  <!-- SECTION 2 : STOCK DE LA MONNAIE (CAISSE)                     -->
+  <!-- ============================================================ -->
+  <div class="section-title">Stock de la monnaie (caisse)</div>
+  <div class="card">
+    <p style="color:var(--gray); font-size:0.9rem; margin-bottom:12px;">
+      Modifiez les quantités de chaque coupure/billet. Le stock est synchronisé avec Firebase en temps réel.
+    </p>
+    <div class="cash-grid" id="cash-grid">
+      <p style="text-align:center; color:#888; grid-column: 1 / -1;">Chargement du stock de monnaie...</p>
+    </div>
+    <button class="btn btn-success" onclick="saveAllCashStock()" style="margin-top:16px;">💾 Enregistrer toutes les modifications</button>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SECTION 3 : GESTION DES PRODUITS (JSON)                      -->
+  <!-- ============================================================ -->
   <div class="section-title">Gestion des produits (fichier list.json)</div>
   <div class="card">
     <div id="products-editor"></div>
@@ -86,58 +139,82 @@
   const API_BASE = "https://refreshment-nu.vercel.app";
   let products = []; // Liste des produits (depuis list.json)
   let stocks = {};   // Objet { firebaseLink: stock }
+  let cashStock = {}; // Objet { denominationId: quantity }
 
   // ============================================================
-  // 1. CHARGEMENT DES PRODUITS (JSON) ET DES STOCKS (API)
+  // DÉNOMINATIONS (doit correspondre à cashier.html)
   // ============================================================
-  async function loadProductsAndStocks() {
-    const container = document.getElementById('stock-list');
+  const DENOMINATIONS = [
+    { label: '50 €', short: '50€', value: 5000, type: 'billet', id: '50e' },
+    { label: '20 €', short: '20€', value: 2000, type: 'billet', id: '20e' },
+    { label: '10 €', short: '10€', value: 1000, type: 'billet', id: '10e' },
+    { label: '5 €',  short: '5€',  value: 500,  type: 'billet', id: '5e'  },
+    { label: '2 €',  short: '2€',  value: 200,  type: 'piece',  id: '2e'  },
+    { label: '1 €',  short: '1€',  value: 100,  type: 'piece',  id: '1e'  },
+    { label: '50 cent', short: '50c', value: 50, type: 'piece', id: '50cc' },
+    { label: '20 cent', short: '20c', value: 20, type: 'piece', id: '20cc' },
+    { label: '10 cent', short: '10c', value: 10, type: 'piece', id: '10cc' },
+    { label: '5 cent',  short: '5c',  value: 5,  type: 'piece', id: '5cc'  },
+    { label: '2 cent',  short: '2c',  value: 2,  type: 'piece', id: '2cc'  },
+    { label: '1 cent',  short: '1c',  value: 1,  type: 'piece', id: '1cc'  }
+  ];
 
+  // ============================================================
+  // 1. CHARGEMENT DES PRODUITS, STOCKS ET MONNAIE
+  // ============================================================
+  async function loadAllData() {
     try {
-      // 1. Chargement du fichier JSON local
-      const res = await fetch('./products/list.json');
-      if (!res.ok) throw new Error("Impossible de charger ./products/list.json");
+      // Chargement du JSON des produits
+      const res = await fetch('/products/list.json');
       products = await res.json();
 
-      // 2. Chargement des stocks depuis l'API
-      let stocksLoaded = false;
-      try {
-        const stocksRes = await fetch(`${API_BASE}/api/orders`, {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ action: 'get-stocks' })
-        });
-        const stocksData = await stocksRes.json();
-        stocks = stocksData.stocks || {};
-        stocksLoaded = true;
-      } catch (apiErr) {
-        console.warn("Impossible de charger les stocks depuis l'API. Tous les stocks seront à 0.", apiErr);
-        stocks = {};
+      // Chargement des stocks produits
+      const stocksRes = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action: 'get-stocks' })
+      });
+      const stocksData = await stocksRes.json();
+      stocks = stocksData.stocks || {};
+
+      // Chargement du stock de monnaie
+      const cashRes = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action: 'get-cash-stock' })
+      });
+      const cashData = await cashRes.json();
+      cashStock = cashData.cashStock || {};
+
+      // Initialisation des dénominations manquantes
+      for (let d of DENOMINATIONS) {
+        if (cashStock[d.id] === undefined) {
+          cashStock[d.id] = 0;
+        }
       }
 
-      // 3. Affichage
       renderStockList();
+      renderCashGrid();
       renderProductsEditor();
     } catch (err) {
       console.error(err);
-      container.innerHTML = `<p class="error-message">Erreur de chargement : ${err.message}</p>`;
+      document.getElementById('stock-list').innerHTML = '<p style="color:red;">Erreur de chargement.</p>';
     }
   }
 
   // ============================================================
-  // 2. AFFICHAGE DES STOCKS (avec modification)
+  // 2. AFFICHAGE DES STOCKS PRODUITS
   // ============================================================
   function renderStockList() {
     const container = document.getElementById('stock-list');
     if (!products.length) {
-      container.innerHTML = '<p style="text-align:center; color:#888;">Aucun produit trouvé.</p>';
+      container.innerHTML = '<p style="text-align:center; color:#888;">Aucun produit.</p>';
       return;
     }
 
     container.innerHTML = '';
     products.forEach(p => {
       const link = String(p['firebase-link']);
-      // Si le stock n'existe pas dans Firebase, on considère qu'il vaut 0
       const currentStock = stocks[link] !== undefined ? stocks[link] : 0;
 
       const row = document.createElement('div');
@@ -176,7 +253,7 @@
       const data = await res.json();
       if (data.success) {
         stocks[firebaseLink] = newStock;
-        alert(`Stock du produit ${firebaseLink} mis à jour à ${newStock}.`);
+        alert(`Stock de ${firebaseLink} mis à jour à ${newStock}.`);
       } else {
         alert("Erreur : " + (data.error || "inconnue"));
       }
@@ -186,7 +263,71 @@
   }
 
   // ============================================================
-  // 3. ÉDITEUR DE PRODUITS (list.json)
+  // 3. AFFICHAGE DE LA MONNAIE
+  // ============================================================
+  function renderCashGrid() {
+    const container = document.getElementById('cash-grid');
+    container.innerHTML = '';
+
+    DENOMINATIONS.forEach(d => {
+      const qty = cashStock[d.id] !== undefined ? cashStock[d.id] : 0;
+      const isBillet = d.type === 'billet';
+      const emoji = isBillet ? '💵' : '🪙';
+
+      const div = document.createElement('div');
+      div.className = 'cash-item';
+      div.innerHTML = `
+        <div class="cash-label">${emoji} ${d.label}</div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="number" class="cash-input" id="cash-${d.id}" value="${qty}" min="0" step="1">
+          <button class="btn btn-primary btn-sm" onclick="saveCashDenom('${d.id}')">💾</button>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  async function saveCashDenom(denomId) {
+    const input = document.getElementById(`cash-${denomId}`);
+    const newQty = parseInt(input.value, 10);
+    if (isNaN(newQty) || newQty < 0) {
+      alert("Veuillez entrer un nombre entier positif.");
+      return;
+    }
+
+    cashStock[denomId] = newQty;
+    await pushCashStockToFirebase();
+    alert(`Quantité de ${denomId} mise à jour à ${newQty}.`);
+  }
+
+  async function saveAllCashStock() {
+    for (let d of DENOMINATIONS) {
+      const input = document.getElementById(`cash-${d.id}`);
+      const val = parseInt(input.value, 10);
+      cashStock[d.id] = isNaN(val) || val < 0 ? 0 : val;
+    }
+    await pushCashStockToFirebase();
+    alert("Tout le stock de monnaie a été enregistré.");
+  }
+
+  async function pushCashStockToFirebase() {
+    try {
+      const res = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action: 'update-cash-stock', cashStock: cashStock })
+      });
+      const data = await res.json();
+      if (!data.success) {
+        alert("Erreur : " + (data.error || "inconnue"));
+      }
+    } catch (err) {
+      alert("Erreur réseau : " + err.message);
+    }
+  }
+
+  // ============================================================
+  // 4. ÉDITEUR DE PRODUITS (list.json)
   // ============================================================
   function renderProductsEditor() {
     const container = document.getElementById('products-editor');
@@ -234,7 +375,8 @@
       "name": "Nouveau produit",
       "price": 1,
       "image": "./products/images/default.png",
-      "firebase-link": String(newId)
+      "firebase-link": String(newId),
+      "stock": 0
     });
     renderProductsEditor();
   }
@@ -246,7 +388,7 @@
   }
 
   function downloadProductsJson() {
-    // On retire le champ "stock" du JSON (il n'est plus utilisé)
+    // On retire le champ "stock" du JSON car il n'est plus utilisé
     const cleanProducts = products.map(p => {
       const copy = { ...p };
       delete copy.stock;
@@ -264,8 +406,10 @@
     URL.revokeObjectURL(url);
   }
 
-  // Lancement
-  loadProductsAndStocks();
+  // ============================================================
+  // LANCEMENT
+  // ============================================================
+  loadAllData();
 </script>
 </body>
 </html>
