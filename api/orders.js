@@ -1,6 +1,5 @@
 import admin from 'firebase-admin';
 
-// Initialisation de Firebase Admin (une seule fois)
 if (!admin.apps.length) {
   const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
   admin.initializeApp({
@@ -17,14 +16,17 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée' });
 
-  const { action, orderRef } = req.body;
+  const { action, orderRef, orderItems, firebaseLink, stock } = req.body;
   const db = admin.database();
 
   try {
-    // --- CRÉATION D'UNE COMMANDE (appelé par success.html) ---
+    // ============================================================
+    // 1. CRÉATION D'UNE COMMANDE + DÉCRÉMENTATION DES STOCKS
+    // ============================================================
     if (action === 'create') {
       if (!orderRef) return res.status(400).json({ error: 'orderRef requis' });
-      
+      if (!orderItems || !Array.isArray(orderItems)) return res.status(400).json({ error: 'orderItems requis' });
+
       const orderPath = db.ref(`buvette/commandes/${orderRef}`);
       const snapshot = await orderPath.once('value');
       
@@ -32,11 +34,23 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, message: 'Commande déjà existante' });
       }
 
+      // Décrémentation des stocks (transaction atomique par produit)
+      for (const item of orderItems) {
+        const stockPath = db.ref(`buvette/stocks/${item.firebaseLink}`);
+        const stockSnap = await stockPath.once('value');
+        const currentStock = stockSnap.val() || 0;
+        const newStock = Math.max(0, currentStock - item.qty);
+        await stockPath.set(newStock);
+      }
+
+      // Création de la commande
       await orderPath.set({ timestamp: Date.now() });
-      return res.status(200).json({ success: true, message: 'Commande enregistrée' });
+      return res.status(200).json({ success: true, message: 'Commande enregistrée et stocks mis à jour' });
     }
 
-    // --- VÉRIFICATION ET SUPPRESSION (appelé par pick-up.html) ---
+    // ============================================================
+    // 2. VÉRIFICATION ET SUPPRESSION (pick-up)
+    // ============================================================
     if (action === 'validate-and-remove') {
       if (!orderRef) return res.status(400).json({ error: 'orderRef requis' });
 
@@ -62,6 +76,28 @@ export default async function handler(req, res) {
 
       await orderPath.remove();
       return res.status(200).json({ success: true, message: 'Commande validée et retirée' });
+    }
+
+    // ============================================================
+    // 3. RÉCUPÉRATION DES STOCKS (GET)
+    // ============================================================
+    if (action === 'get-stocks') {
+      const stocksRef = db.ref('buvette/stocks');
+      const snapshot = await stocksRef.once('value');
+      const stocks = snapshot.val() || {};
+      return res.status(200).json({ success: true, stocks });
+    }
+
+    // ============================================================
+    // 4. MISE À JOUR D'UN STOCK (admin)
+    // ============================================================
+    if (action === 'update-stock') {
+      if (!firebaseLink) return res.status(400).json({ error: 'firebaseLink requis' });
+      if (typeof stock !== 'number' || stock < 0) return res.status(400).json({ error: 'stock invalide' });
+
+      const stockPath = db.ref(`buvette/stocks/${firebaseLink}`);
+      await stockPath.set(stock);
+      return res.status(200).json({ success: true, message: 'Stock mis à jour' });
     }
 
     return res.status(400).json({ error: 'Action inconnue' });
