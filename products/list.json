@@ -2,77 +2,77 @@
   {
     "name":"Pain au chocolat",
     "price": 1,
-    "image": "./products/images/pain-chocolat.jpeg",
+    "image": "/products/images/pain-chocolat.jpeg",
     "firebase-link": "0",
     "stock": 20
   },
   {
     "name": "Coca-Cola",
     "price": 1.5,
-    "image": "./products/images/coca.png",
+    "image": "/products/images/coca.png",
     "firebase-link": "1",
     "stock": 2
   },
   {
     "name": "Eau minérale",
     "price": 1.0,
-    "image": "./products/images/eau.png",
+    "image": "/products/images/eau.png",
     "firebase-link": "2",
     "stock": 0
   },
   {
     "name": "Jus d'orange",
     "price": 1.8,
-    "image": "./products/images/jus_orange.png",
+    "image": "/products/images/jus_orange.png",
     "firebase-link": "3",
     "stock": 21
   },
   {
     "name": "Sandwich jambon-fromage",
     "price": 3.5,
-    "image": "./products/images/sandwich.png",
+    "image": "/products/images/sandwich.png",
     "firebase-link": "4",
     "stock": 12
   },
   {
     "name": "Pomme",
     "price": 1.2,
-    "image": "./products/images/pomme.png",
+    "image": "/products/images/pomme.png",
     "firebase-link": "5",
     "stock": 35
   },
   {
     "name": "Barre de céréales",
     "price": 1.3,
-    "image": "./products/images/barre_cereales.png",
+    "image": "/products/images/barre_cereales.png",
     "firebase-link": "6",
     "stock": 40
   },
   {
     "name": "Yaourt à boire",
     "price": 1.6,
-    "image": "./products/images/yaourt_boire.png",
+    "image": "/products/images/yaourt_boire.png",
     "firebase-link": "7",
     "stock": 22
   },
   {
     "name": "Chips",
     "price": 1.4,
-    "image": "./products/images/chips.png",
+    "image": "/products/images/chips.png",
     "firebase-link": "8",
     "stock": 28
   },
   {
     "name": "Chocolat chaud",
     "price": 2.0,
-    "image": "./products/images/chocolat_chaud.png",
+    "image": "/products/images/chocolat_chaud.png",
     "firebase-link": "9",
     "stock": 15
   },
   {
     "name": "Compote",
     "price": 1.5,
-    "image": "./products/images/compote.png",
+    "image": "/products/images/compote.png",
     "firebase-link": "10",
     "stock": 25
   },
