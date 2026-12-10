@@ -255,6 +255,10 @@
       padding: 1px 8px;
       font-size: 0.8rem;
     }
+    .tx-line.after-qty .qty {
+      background: #d4ecd9;
+      color: #1d5a3a;
+    }
     .tx-empty {
       color: #6d8ba8;
       font-style: italic;
@@ -874,7 +878,6 @@
         const tx = data.payload;
         if (!tx || !tx.statut) return;
 
-        // Mise à jour du stock caisse
         if (tx.caisseFinale) {
           cashStock = {};
           for (let d of DENOMINATIONS) {
@@ -905,7 +908,7 @@
 
       const snapshot = pendingCashSnapshot;
 
-      // >>> IMPORTANT : on attache la transaction au snapshot AVANT tout reset
+      // Attacher la transaction au snapshot AVANT tout reset
       snapshot.cashTransaction = tx;
       snapshot.method = 'cash';
 
@@ -930,12 +933,9 @@
         cashTransaction: tx
       });
 
-      // Reset panier
       resetAfterPayment();
       pendingCashSnapshot = null;
       closeCashPaymentModal();
-
-      // >>> Afficher le ticket avec la transaction attachée
       showTicketModal(snapshot);
     }
 
@@ -948,7 +948,6 @@
       return `<span class="mini-badge ${badgeCls}">${d.short}</span>`;
     }
 
-    // Retourne [{ label, qty }] pour les coupures avec qty > 0, trié du plus grand au plus petit
     function listDenoms(counts) {
       return DENOMINATIONS
         .map(d => ({
@@ -965,6 +964,19 @@
         const d = DENOMINATIONS.find(x => x.id === id);
         return s + (d ? d.value * Number(c) : 0);
       }, 0);
+    }
+
+    // Reconstruit le stock de la caisse après une transaction espèces :
+    // caisseInitiale + paiementClient - monnaieRendue
+    function computeCaisseAfter(tx) {
+      const result = {};
+      for (let d of DENOMINATIONS) {
+        const initial = Number(tx.caisseInitiale && tx.caisseInitiale[d.id]) || 0;
+        const paid = Number(tx.paiementClient && tx.paiementClient[d.id]) || 0;
+        const change = Number(tx.monnaieRendue && tx.monnaieRendue[d.id]) || 0;
+        result[d.id] = initial + paid - change;
+      }
+      return result;
     }
 
     // ====================== TICKET ======================
@@ -990,7 +1002,17 @@
       if (snap.method === "cash" && snap.cashTransaction) {
         const tx = snap.cashTransaction;
 
-        // ----- PAYÉ par le client -----
+        // ----- 1. CAISSE AVANT -----
+        const caisseBeforeLines = listDenoms(tx.caisseInitiale);
+        const caisseBeforeHtml = caisseBeforeLines.length
+          ? caisseBeforeLines.map(x => `
+              <div class="tx-line">
+                <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
+                <span class="qty">${x.qty}</span>
+              </div>`).join("")
+          : '<div class="tx-empty">Caisse vide</div>';
+
+        // ----- 2. PAYÉ par le client -----
         const paidLines = listDenoms(tx.paiementClient);
         const totalPaye = computeTotal(tx.paiementClient);
         const paidHtml = paidLines.length
@@ -1001,7 +1023,7 @@
               </div>`).join("")
           : '<div class="tx-empty">Aucune coupure</div>';
 
-        // ----- RENDU au client -----
+        // ----- 3. RENDU au client -----
         const changeLines = listDenoms(tx.monnaieRendue);
         const totalRendu = computeTotal(tx.monnaieRendue);
         const changeHtml = changeLines.length
@@ -1012,11 +1034,12 @@
               </div>`).join("")
           : '<div class="tx-empty">Aucune monnaie à rendre (paiement exact)</div>';
 
-        // ----- CAISSE AVANT -----
-        const caisseBeforeLines = listDenoms(tx.caisseInitiale);
-        const caisseBeforeHtml = caisseBeforeLines.length
-          ? caisseBeforeLines.map(x => `
-              <div class="tx-line">
+        // ----- 4. CAISSE APRÈS (initial + donné - rendu) -----
+        const caisseAfter = computeCaisseAfter(tx);
+        const caisseAfterLines = listDenoms(caisseAfter);
+        const caisseAfterHtml = caisseAfterLines.length
+          ? caisseAfterLines.map(x => `
+              <div class="tx-line after-qty">
                 <span class="badge-wrap">${badgeFor(x.id)}<span>${x.label}</span></span>
                 <span class="qty">${x.qty}</span>
               </div>`).join("")
@@ -1025,6 +1048,13 @@
         cashHtml = `
           <div class="tx-section">
             <div class="tx-section-title">💵 Détail de la transaction en espèces</div>
+
+            <div class="tx-block">
+              <div class="tx-block-title">🏦 Stock de la caisse avant la transaction</div>
+              <div class="tx-caisse-grid">${caisseBeforeHtml}</div>
+            </div>
+
+            <hr class="tx-separator">
 
             <div class="tx-block">
               <div class="tx-block-title">Donné par le client</div>
@@ -1047,8 +1077,8 @@
             <hr class="tx-separator">
 
             <div class="tx-block">
-              <div class="tx-block-title">🏦 Stock de la caisse avant la transaction</div>
-              <div class="tx-caisse-grid">${caisseBeforeHtml}</div>
+              <div class="tx-block-title">🏦 Stock de la caisse après la transaction</div>
+              <div class="tx-caisse-grid">${caisseAfterHtml}</div>
             </div>
           </div>
         `;
