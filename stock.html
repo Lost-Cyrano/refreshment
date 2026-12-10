@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Gestion des stocks — Buvette MDL</title>
+  <style>
+    :root {
+      --primary: #3b82f6; --primary-dark: #1d4ed8; --danger: #ef4444;
+      --success: #22c55e; --warning: #f59e0b; --gray: #6b7280;
+      --light: #f9fafb; --dark: #1f2937; --card: #ffffff; --border: #e5e7eb;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--light); color: var(--dark);
+      min-height: 100vh; padding: 20px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+    h1 { font-size: 1.5rem; color: var(--primary); }
+    .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: all 0.2s; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--gray); }
+    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+
+    .section-title { font-size: 1.2rem; font-weight: 700; margin: 32px 0 16px 0; padding-bottom: 8px; border-bottom: 2px solid var(--primary); }
+    .card { background: var(--card); border-radius: 12px; padding: 20px; box-shadow: var(--shadow); margin-bottom: 16px; }
+    .product-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 12px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .product-row:last-child { border-bottom: none; }
+    .product-info { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 200px; }
+    .product-info img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; background: #e5e7eb; }
+    .product-details { display: flex; flex-direction: column; }
+    .product-name { font-weight: 600; }
+    .product-id { font-size: 0.8rem; color: var(--gray); }
+    .stock-control { display: flex; align-items: center; gap: 8px; }
+    .stock-input { width: 80px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; text-align: center; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .form-row.full { grid-template-columns: 1fr; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label { font-size: 0.85rem; font-weight: 600; color: var(--gray); }
+    .form-group input { padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; }
+    .product-edit-card { background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+    .product-edit-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 600px) {
+      .product-row { flex-direction: column; align-items: flex-start; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>📦 Gestion des stocks</h1>
+    <a href="/online-shop.html" class="btn btn-outline">← Retour à la boutique</a>
+  </header>
+
+  <!-- SECTION 1 : STOCKS EN TEMPS RÉEL -->
+  <div class="section-title">Stocks en temps réel</div>
+  <div class="card" id="stock-list">
+    <p style="text-align:center; color:#888;">Chargement des stocks...</p>
+  </div>
+
+  <!-- SECTION 2 : GESTION DES PRODUITS (JSON) -->
+  <div class="section-title">Gestion des produits (fichier list.json)</div>
+  <div class="card">
+    <div id="products-editor"></div>
+    <button class="btn btn-primary" onclick="addNewProduct()" style="margin-top:12px;">➕ Ajouter un produit</button>
+    <hr style="margin:20px 0; border:none; border-top:1px solid var(--border);">
+    <button class="btn btn-success" onclick="downloadProductsJson()">📥 Télécharger le fichier products/list.json</button>
+  </div>
+</div>
+
+<script>
+  const API_BASE = "https://refreshment-nu.vercel.app";
+  let products = []; // Liste des produits (depuis list.json)
+  let stocks = {};   // Objet { firebaseLink: stock }
+
+  // ============================================================
+  // 1. CHARGEMENT DES PRODUITS ET DES STOCKS
+  // ============================================================
+  async function loadProductsAndStocks() {
+    try {
+      // Chargement du JSON (local)
+      const res = await fetch('./products/list.json');
+      products = await res.json();
+
+      // Chargement des stocks (API)
+      const stocksRes = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action: 'get-stocks' })
+      });
+      const stocksData = await stocksRes.json();
+      stocks = stocksData.stocks || {};
+
+      renderStockList();
+      renderProductsEditor();
+    } catch (err) {
+      console.error(err);
+      document.getElementById('stock-list').innerHTML = '<p style="color:red;">Erreur de chargement.</p>';
+    }
+  }
+
+  // ============================================================
+  // 2. AFFICHAGE DES STOCKS (avec modification)
+  // ============================================================
+  function renderStockList() {
+    const container = document.getElementById('stock-list');
+    if (!products.length) {
+      container.innerHTML = '<p style="text-align:center; color:#888;">Aucun produit.</p>';
+      return;
+    }
+
+    container.innerHTML = '';
+    products.forEach(p => {
+      const link = String(p['firebase-link']);
+      const currentStock = stocks[link] !== undefined ? stocks[link] : 0;
+
+      const row = document.createElement('div');
+      row.className = 'product-row';
+      row.innerHTML = `
+        <div class="product-info">
+          <img src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">
+          <div class="product-details">
+            <div class="product-name">${p.name}</div>
+            <div class="product-id">ID: ${link} — Prix: ${parseFloat(p.price).toFixed(2)} €</div>
+          </div>
+        </div>
+        <div class="stock-control">
+          <input type="number" class="stock-input" id="stock-${link}" value="${currentStock}" min="0" step="1">
+          <button class="btn btn-primary btn-sm" onclick="saveStock('${link}')">💾 Enregistrer</button>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  async function saveStock(firebaseLink)
