@@ -114,7 +114,7 @@
       gap: 6px;
     }
 
-    .payment-method:hover {
+    .payment-method:hover:not(:disabled) {
       border-color: var(--primary);
       background: #eff6ff;
     }
@@ -123,6 +123,15 @@
       border-color: var(--success);
       background: #f0fdf4;
       box-shadow: 0 0 0 3px rgba(34,197,94,0.15);
+    }
+
+    /* Style pour le bouton désactivé */
+    .payment-method:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: #f3f4f6;
+      border-color: #e5e7eb;
+      filter: grayscale(100%);
     }
 
     .payment-method .icon { font-size: 1.8rem; }
@@ -343,10 +352,12 @@
 
           <div class="payment-section">
             <div class="payment-methods">
-              <button class="payment-method" id="pm-card" onclick="selectPayment('card')">
+              <!-- BOUTON CARTE : DÉSACTIVÉ -->
+              <button class="payment-method" id="pm-card" onclick="selectPayment('card')" disabled>
                 <span class="icon">💳</span>
-                <span class="label">Carte bancaire</span>
+                <span class="label">Carte bancaire<br><small style="font-size:0.7rem;opacity:0.7;">(Indisponible)</small></span>
               </button>
+              <!-- BOUTON ESPÈCES : ACTIF -->
               <button class="payment-method" id="pm-cash" onclick="selectPayment('cash')">
                 <span class="icon">💵</span>
                 <span class="label">Espèces</span>
@@ -480,7 +491,7 @@
       return;
     }
     await loadStocksFromAPI();
-    await loadCashStockFromAPI(); // Chargement du stock de monnaie
+    await loadCashStockFromAPI();
     loadProducts();
     updateTotal();
     searchInput.addEventListener("input", e => loadProducts(e.target.value));
@@ -488,7 +499,7 @@
 
   async function loadProductsFromJSON() {
     try {
-      const res = await fetch("/products/list.json"); // CORRIGÉ
+      const res = await fetch("/products/list.json");
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       inventory = data.map((item) => ({
@@ -522,9 +533,6 @@
     }
   }
 
-  // ============================================================
-  // CHARGEMENT DU STOCK DE MONNAIE DEPUIS FIREBASE
-  // ============================================================
   async function loadCashStockFromAPI() {
     try {
       const res = await fetch(`${API_BASE}/api/orders`, {
@@ -534,7 +542,6 @@
       });
       const data = await res.json();
       if (data.success && data.cashStock) {
-        // On fusionne avec les dénominations par défaut au cas où certaines manqueraient
         for (let d of DENOMINATIONS) {
           cashStock[d.id] = data.cashStock[d.id] !== undefined ? Number(data.cashStock[d.id]) : DEFAULT_CAISSE[d.id];
         }
@@ -670,6 +677,9 @@
 
   window.selectPayment = function(method) {
     if (cart.length === 0) return;
+    // On empêche la sélection de la carte si elle est désactivée
+    if (method === 'card') return;
+    
     paymentMethod = method;
     pmCard.classList.toggle("selected", method === "card");
     pmCash.classList.toggle("selected", method === "cash");
@@ -690,21 +700,7 @@
     const total = calculateTotal();
     const orderRef = 'MDL-' + Date.now();
 
-    if (paymentMethod === "card") {
-      await saveOrderToFirebase(orderRef);
-      showTicketModal({
-        num: orderCounter,
-        items: cart.map(i => ({...i})),
-        subtotal: cart.reduce((s, i) => s + i.price * i.qty, 0),
-        total: total,
-        method: 'card',
-        card: customerCard ? { ...customerCard } : null,
-        cashTransaction: null
-      });
-      resetAfterPayment();
-      return;
-    }
-
+    // Le paiement par carte est désactivé, on ne gère que les espèces
     if (paymentMethod === "cash") {
       pendingCashSnapshot = {
         num: orderCounter,
@@ -802,12 +798,10 @@
       if (!tx || !tx.statut) return;
 
       if (tx.caisseFinale) {
-        // On met à jour le stock local
         cashStock = {};
         for (let d of DENOMINATIONS) {
           cashStock[d.id] = Number(tx.caisseFinale[d.id]) || 0;
         }
-        // On sauvegarde dans Firebase
         await saveCashStockToAPI();
       }
 
@@ -825,9 +819,6 @@
     }
   });
 
-  // ============================================================
-  // SAUVEGARDE DU STOCK DE MONNAIE DANS FIREBASE
-  // ============================================================
   async function saveCashStockToAPI() {
     try {
       const res = await fetch(`${API_BASE}/api/orders`, {
