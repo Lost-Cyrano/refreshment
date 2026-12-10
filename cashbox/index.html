@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Caisse MDL — Démo locale</title>
+
+  <style>
+    :root {
+      --primary: #3b82f6;
+      --primary-dark: #1d4ed8;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --gray: #6b7280;
+      --light: #f9fafb;
+      --dark: #1f2937;
+      --card-bg: #fffbeb;
+      --card-border: #fde047;
+      --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+    }
+
+    * { box-sizing: border-box; margin:0; padding:0; }
+    html, body { height: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: var(--light); color: var(--dark); }
+
+    #pin-screen { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; text-align: center; padding: 20px; }
+    #pin-screen.hidden { display: none; }
+
+    .pin-input { display: flex; gap: 16px; margin: 2rem 0; }
+    .pin-input input { width: 70px; height: 80px; font-size: 2.5rem; text-align: center; border: 2px solid white; border-radius: 12px; background: rgba(255,255,255,0.2); color: white; }
+
+    .demo-note {
+      max-width: 620px;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      margin-top: 1rem;
+    }
+    .demo-note strong { display: block; margin-bottom: 6px; font-size: 1.05rem; }
+    .demo-note strong:last-child { display: inline; margin-top: 8px; margin-bottom: 0; }
+
+    #main-app { height: 100%; display: flex; flex-direction: column; }
+    #main-app.hidden { display: none; }
+
+    header { background: var(--primary); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; box-shadow: var(--shadow); gap: 12px; }
+
+    .btn-back { background: rgba(255,255,255,0.25); border: none; color: white; padding: 8px 16px; border-radius: 8px; font-size: 1rem; cursor: pointer; white-space: nowrap; }
+    .btn-back:hover { background: rgba(255,255,255,0.35); }
+
+    .main-content { flex: 1; display: grid; grid-template-columns: 2fr 3fr; gap: 0; overflow: hidden; }
+
+    .left-panel, .right-panel { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+    .left-panel { background: white; border-right: 1px solid #e5e7eb; }
+    .right-panel { background: white; }
+
+    .section-header { background: #f3f4f6; padding: 12px 16px; font-weight: 600; font-size: 1.1rem; border-bottom: 1px solid #e5e7eb; flex-shrink: 0; }
+
+    #search-container { padding: 12px 16px; background: #f9fafb; border-bottom: 1px solid #e5e7eb; flex-shrink: 0; }
+    #inventory-search { width: 100%; padding: 10px 14px; font-size: 1rem; border: 1px solid #d1d5db; border-radius: 8px; }
+
+    #products-grid { flex: 1; overflow-y: auto; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+
+    .product-btn {
+      border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; background: white; text-align: center;
+      cursor: pointer; transition: all 0.15s; height: 170px; display: flex; flex-direction: column; box-shadow: var(--shadow);
+    }
+    .product-btn:hover:not(.out-of-stock) { transform: translateY(-3px); box-shadow: 0 8px 16px rgba(0,0,0,0.12); }
+    .product-btn img { width: 100%; height: 90px; object-fit: cover; background: #e5e7eb; }
+    .product-info { padding: 8px; flex: 1; }
+    .product-name { font-size: 0.95rem; font-weight: 600; }
+    .product-price { font-size: 1.05rem; color: var(--primary); font-weight: 700; }
+    .product-stock { font-size: 0.85rem; color: var(--gray); }
+
+    .out-of-stock { opacity: 0.6; cursor: not-allowed; background: #f9fafb; }
+    .selected { border: 3px solid var(--success); box-shadow: 0 0 0 4px rgba(34,197,94,0.2); }
+
+    #cart-header { display: flex; border-bottom: 1px solid #e5e7eb; }
+    #cart-title { flex: 3; padding: 12px 16px; font-weight: 600; font-size: 1.1rem; border-right: 1px solid #e5e7eb; background: #f3f4f6; }
+
+    #card-section {
+      flex: 1; padding: 12px 16px; background: var(--card-bg); border-bottom: 1px solid var(--card-border);
+      display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+    }
+
+    #scan-btn, .remove-card-btn { padding: 12px 20px; border-radius: 10px; font-size: 1.05rem; cursor: pointer; width: 100%; max-width: 220px; }
+    #scan-btn { background: var(--primary); color: white; border: none; }
+    .remove-card-btn { background: var(--danger); color: white; border: none; }
+
+    #active-card { width: 100%; display: none; flex-direction: column; gap: 10px; }
+    .card-owner { font-weight: 600; font-size: 1.1rem; }
+    .card-info-text { font-size: 1rem; color: var(--gray); }
+
+    #cart-items-container { flex: 1; overflow-y: auto; padding: 12px 16px; }
+
+    .cart-item { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; gap: 12px; }
+    .cart-item-name { flex: 1; font-size: 1rem; font-weight: 500; }
+    .qty-btn { width: 32px; height: 32px; border: 1px solid #d1d5db; border-radius: 6px; background: white; font-size: 1.1rem; cursor: pointer; }
+    .qty-btn.minus { color: var(--danger); }
+    .qty-btn.plus { color: var(--success); }
+    .cart-qty { width: 40px; text-align: center; font-weight: bold; display: inline-block; }
+    .cart-item-total { min-width: 70px; text-align: right; font-weight: 600; color: var(--primary); }
+
+    .bottom-bar { padding: 12px 16px; background: #f3f4f6; border-top: 1px solid #e5e7eb; flex-shrink: 0; }
+    .info-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 1rem; color: var(--gray); }
+    .total-row { background: #dbeafe; padding: 16px; border-radius: 10px; margin: 12px 0; text-align: center; }
+    .grand-total { font-size: 2.8rem; font-weight: 800; color: var(--primary-dark); }
+
+    /* ============ NOUVEAU : SECTION PAIEMENT ============ */
+    .payment-section { margin: 12px 0; }
+
+    .payment-methods {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .payment-method {
+      padding: 16px 12px;
+      border: 2px solid #d1d5db;
+      border-radius: 12px;
+      background: white;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .payment-method:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .payment-method.selected {
+      border-color: var(--success);
+      background: #f0fdf4;
+      box-shadow: 0 0 0 3px rgba(34,197,94,0.15);
+    }
+
+    .payment-method .icon { font-size: 1.8rem; }
+    .payment-method .label { font-size: 0.95rem; }
+
+    /* Zone espèces */
+    .cash-zone {
+      background: white;
+      border: 2px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .cash-zone.visible { display: block; }
+
+    .cash-label { font-size: 0.95rem; font-weight: 600; margin-bottom: 8px; color: var(--gray); }
+
+    .cash-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .cash-input {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      border: 2px solid #d1d5db;
+      border-radius: 8px;
+      text-align: right;
+    }
+    .cash-input:focus { outline: none; border-color: var(--primary); }
+
+    .cash-currency { font-size: 1.3rem; font-weight: 700; color: var(--gray); }
+
+    .quick-cash {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .quick-cash button {
+      flex: 1;
+      min-width: 60px;
+      padding: 10px 6px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: #f9fafb;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .quick-cash button:hover { background: #e5e7eb; }
+
+    .change-display {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f0fdf4;
+      border: 1px solid var(--success);
+      text-align: center;
+      font-weight: 600;
+    }
+    .change-display.error { background: #fef2f2; border-color: var(--danger); color: var(--danger); }
+    .change-display .amount { font-size: 1.4rem; font-weight: 800; color: var(--primary-dark); }
+    .change-display.error .amount { color: var(--danger); }
+
+    /* Message carte */
+    .card-msg {
+      background: #eff6ff;
+      border: 1px solid var(--primary);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      color: var(--primary-dark);
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .card-msg.visible { display: block; }
+
+    .pay-btn {
+      background: var(--success); color: white; border: none; width: 100%; padding: 18px;
+      font-size: 1.5rem; font-weight: bold; border-radius: 10px; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pay-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+    .pay-btn:not(:disabled):hover { background: #16a34a; transform: translateY(-1px); }
+
+    /* Toast confirmation */
+    #toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      background: var(--success);
+      color: white;
+      padding: 16px 28px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 1.05rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      transition: transform 0.35s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+      z-index: 9999;
+      max-width: 90vw;
+      text-align: center;
+    }
+    #toast.visible { transform: translateX(-50%) translateY(0); }
+    #toast.error { background: var(--danger); }
+
+    /* Modal ticket */
+    #modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      display: none; align-items: center; justify-content: center; z-index: 9000; padding: 20px;
+    }
+    #modal-overlay.visible { display: flex; }
+    .modal {
+      background: white; border-radius: 16px; padding: 28px; max-width: 480px; width: 100%;
+      max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+      animation: popIn 0.25s ease-out;
+    }
+    @keyframes popIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal h2 { font-size: 1.5rem; margin-bottom: 16px; text-align: center; color: var(--success); }
+    .modal .ticket-line { display: flex; justify-content: space-between; padding: 6px 0; font-size: 1rem; }
+    .modal .ticket-line.total { border-top: 2px solid #e5e7eb; margin-top: 8px; padding-top: 12px; font-weight: 800; font-size: 1.2rem; }
+    .modal .ticket-line .lbl { color: var(--gray); }
+    .modal .ticket-line .val { font-weight: 600; }
+    .modal .payment-info { background: #f0fdf4; border-radius: 10px; padding: 14px; margin: 16px 0; }
+    .modal .payment-info div { display: flex; justify-content: space-between; padding: 4px 0; }
+    .modal .payment-info .change { color: var(--primary-dark); font-weight: 800; font-size: 1.15rem; }
+    .modal button {
+      width: 100%; padding: 14px; border: none; border-radius: 10px; background: var(--primary);
+      color: white; font-size: 1.1rem; font-weight: 600; cursor: pointer; margin-top: 8px;
+    }
+    .modal button:hover { background: var(--primary-dark); }
+  </style>
+</head>
+<body>
+
+  <!-- PIN -->
+  <div id="pin-screen">
+    <h1>Accès Caisse — Démo</h1>
+    <p>Entrez n'importe quel code à 3 chiffres</p>
+    <div class="pin-input">
+      <input type="tel" maxlength="1" id="pin1" inputmode="numeric"/>
+      <input type="tel" maxlength="1" id="pin2" inputmode="numeric"/>
+      <input type="tel" maxlength="1" id="pin3" inputmode="numeric"/>
+    </div>
+
+    <div class="demo-note">
+      <strong>💡 Ceci est une démonstration locale</strong>
+      Cette page est une <em>démo</em>. Aucune donnée n'est enregistrée en ligne :
+      les produits, stocks, paniers et commandes sont stockés uniquement dans la mémoire du navigateur
+      et sont réinitialisés à chaque rechargement de la page.<strong>N'importe quel code à 3 chiffres ouvre une session.</strong>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="main-app" class="hidden">
+    <header>
+      <h1>Caisse MDL — Démo locale</h1>
+      <button class="btn-back" onclick="window.location.href='https://account.honore-romane.fr/account/'">← Retour au Menu</button>
+    </header>
+
+    <div class="main-content">
+      <!-- Stock -->
+      <div class="left-panel">
+        <div class="section-header">Stock</div>
+        <div id="search-container">
+          <input type="text" id="inventory-search" placeholder="Rechercher un produit..."/>
+        </div>
+        <div id="products-grid"></div>
+      </div>
+
+      <!-- Panier -->
+      <div class="right-panel">
+        <div id="cart-header">
+          <div id="cart-title">Panier Actuel</div>
+          <div id="card-section">
+            <button id="scan-btn" onclick="simulateScanCard()">Scanner une carte</button>
+            <div id="active-card">
+              <div class="card-owner" id="card-owner"></div>
+              <div class="card-info-text" id="card-info"></div>
+              <button class="remove-card-btn" onclick="removeCustomerCard()">Supprimer carte</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="cart-items-container"></div>
+
+        <div class="bottom-bar">
+          <div class="info-row">
+            <div><strong>Caissier :</strong> <span id="cashier-name">Chargement...</span></div>
+            <div><strong>Commande n° :</strong> <span id="order-number">1</span></div>
+          </div>
+
+          <div class="total-row">
+            <div class="total-label">Prix Total TC :</div>
+            <div class="grand-total" id="grand-total">0,00 €</div>
+          </div>
+
+          <!-- ===== NOUVEAU : Sélection du mode de paiement ===== -->
+          <div class="payment-section">
+            <div class="payment-methods">
+              <button class="payment-method" id="pm-card" onclick="selectPayment('card')">
+                <span class="icon">💳</span>
+                <span class="label">Carte bancaire</span>
+              </button>
+              <button class="payment-method" id="pm-cash" onclick="selectPayment('cash')">
+                <span class="icon">💵</span>
+                <span class="label">Espèces</span>
+              </button>
+            </div>
+
+            <!-- Zone espèces -->
+            <div class="cash-zone" id="cash-zone">
+              <div class="cash-label">Montant reçu en espèces</div>
+              <div class="cash-input-row">
+                <input type="number" class="cash-input" id="cash-received" placeholder="0.00" min="0" step="0.01" oninput="updateChange()"/>
+                <span class="cash-currency">€</span>
+              </div>
+              <div class="quick-cash">
+                <button onclick="setCash(5)">5 €</button>
+                <button onclick="setCash(10)">10 €</button>
+                <button onclick="setCash(20)">20 €</button>
+                <button onclick="setCash(50)">50 €</button>
+                <button onclick="setExactCash()">Exact</button>
+              </div>
+              <div class="change-display" id="change-display" style="display:none;">
+                <div>À rendre :</div>
+                <div class="amount" id="change-amount">0,00 €</div>
+              </div>
+            </div>
+
+            <!-- Message carte -->
+            <div class="card-msg" id="card-msg">
+              💳 Paiement par carte bancaire<br/>
+              <span style="font-size:0.85rem;font-weight:500;color:var(--gray);">Le terminal de paiement est prêt</span>
+            </div>
+          </div>
+
+          <button class="pay-btn" id="pay-button" onclick="validateAndPay()" disabled>
+            Valider le paiement
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- Modal ticket -->
+  <div id="modal-overlay">
+    <div class="modal" id="modal-content"></div>
+  </div>
+
+  <script>
+    // ============================================================
+    // DÉMO 100% LOCALE — Aucun Firebase, aucun serveur distant.
+    // Les produits (avec leur stock) sont chargés depuis
+    // ./products/list.json (fichier statique local).
+    // Les stocks, paniers et commandes vivent uniquement en
+    // mémoire dans le navigateur et sont perdus au rechargement.
+    // ============================================================
+
+    // ====================== ÉTAT GLOBAL (en mémoire) ======================
+    let inventory = [];
+    let cart = [];
+    let customerCard = null;
+    let cashierName = "MAIRE Anael (démo)";
+    let orderCounter = 1;
+    let commandHistory = [];
+
+    // Paiement
+    let paymentMethod = null;   // 'card' | 'cash' | null
+    let cashReceived = 0;
+
+    // DOM Elements
+    const pinScreen = document.getElementById("pin-screen");
+    const mainApp = document.getElementById("main-app");
+    const pinInputs = [
+      document.getElementById("pin1"),
+      document.getElementById("pin2"),
+      document.getElementById("pin3")
+    ];
+    const productsGrid = document.getElementById("products-grid");
+    const cartContainer = document.getElementById("cart-items-container");
+    const grandTotalEl = document.getElementById("grand-total");
+    const payButton = document.getElementById("pay-button");
+    const orderNumEl = document.getElementById("order-number");
+    const cashierNameEl = document.getElementById("cashier-name");
+    const scanBtn = document.getElementById("scan-btn");
+    const activeCard = document.getElementById("active-card");
+    const cardOwner = document.getElementById("card-owner");
+    const cardInfo = document.getElementById("card-info");
+    const searchInput = document.getElementById("inventory-search");
+    const cashZone = document.getElementById("cash-zone");
+    const cardMsg = document.getElementById("card-msg");
+    const cashReceivedInput = document.getElementById("cash-received");
+    const changeDisplay = document.getElementById("change-display");
+    const changeAmount = document.getElementById("change-amount");
+    const pmCard = document.getElementById("pm-card");
+    const pmCash = document.getElementById("pm-cash");
+
+    // ====================== PIN ======================
+    pinInputs.forEach((input, i) => {
+      input.addEventListener("input", () => {
+        if (input.value && i < 2) pinInputs[i+1].focus();
+        if (i === 2 && input.value) checkPin();
+      });
+    });
+
+    async function checkPin() {
+      const entered = pinInputs.map(i => i.value).join("");
+      if (entered.length !== 3) return;
+      pinScreen.classList.add("hidden");
+      mainApp.classList.remove("hidden");
+      await initApp();
+    }
+
+    // ====================== INIT ======================
+    async function initApp() {
+      cashierNameEl.textContent = cashierName;
+      orderNumEl.textContent = orderCounter;
+
+      const loaded = await loadProductsFromJSON();
+      if (!loaded) {
+        productsGrid.innerHTML = '<div style="text-align:center; padding:40px; color:#ef4444;">Impossible de charger ./products/list.json</div>';
+        return;
+      }
+
+      loadProducts();
+      updateTotal();
+      searchInput.addEventListener("input", e => loadProducts(e.target.value));
+    }
+
+    async function loadProductsFromJSON() {
+      try {
+        const res = await fetch("./products/list.json");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        inventory = data.map((item, index) => ({
+          id: String(index),
+          name: item.name,
+          price: parseFloat(item.price),
+          image: item.image,
+          stock: Number(item.stock) || 0
+        }));
+        return true;
+      } catch (e) {
+        console.error("Erreur chargement ./products/list.json", e);
+        return false;
+      }
+    }
+
+    function loadProducts(filter = "") {
+      productsGrid.innerHTML = "";
+      const term = filter.toLowerCase();
+
+      inventory.forEach(p => {
+        if (term && !p.name.toLowerCase().includes(term)) return;
+
+        const btn = document.createElement("button");
+        btn.className = "product-btn";
+        if (p.stock <= 0) btn.classList.add("out-of-stock");
+        if (cart.some(item => item.id === p.id)) btn.classList.add("selected");
+
+        btn.innerHTML = `
+          <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.style.display='none'">
+          <div class="product-info">
+            <div class="product-name">${p.name}</div>
+            <div class="product-price">${p.price.toFixed(2)} €</div>
+            <div class="product-stock">${p.stock} restant</div>
+          </div>
+        `;
+
+        if (p.stock > 0) btn.onclick = () => addToCart(p);
+        productsGrid.appendChild(btn);
+      });
+    }
+
+    // ====================== PANIER ======================
+    function addToCart(product) {
+      let item = cart.find(i => i.id === product.id);
+      if (item) {
+        if (item.qty >= product.stock) return;
+        item.qty++;
+      } else {
+        cart.push({ id: product.id, name: product.name, price: product.price, qty: 1 });
+      }
+      renderCart();
+      loadProducts(searchInput.value);
+      updateTotal();
+    }
+
+    window.changeQty = function(id, delta) {
+      const item = cart.find(i => i.id === id);
+      if (!item) return;
+
+      const prod = inventory.find(p => p.id === id);
+      let newQty = item.qty + delta;
+
+      if (newQty <= 0) {
+        cart = cart.filter(i => i.id !== id);
+      } else if (newQty > prod.stock) {
+        newQty = prod.stock;
+      }
+
+      if (newQty > 0) item.qty = newQty;
+      renderCart();
+      loadProducts(searchInput.value);
+      updateTotal();
+    };
+
+    function renderCart() {
+      cartContainer.innerHTML = cart.length === 0
+        ? '<div style="text-align:center; padding:40px; color:#888;">Panier vide</div>'
+        : "";
+
+      cart.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "cart-item";
+        div.innerHTML = `
+          <div class="cart-item-name">${item.name}</div>
+          <div class="cart-qty-controls">
+            <button class="qty-btn minus" onclick="changeQty('${item.id}', -1)">−</button>
+            <span class="cart-qty">${item.qty}</span>
+            <button class="qty-btn plus" onclick="changeQty('${item.id}', 1)">+</button>
+          </div>
+          <div class="cart-item-total">${(item.price * item.qty).toFixed(2)} €</div>
+        `;
+        cartContainer.appendChild(div);
+      });
+    }
+
+    // ====================== CARTE CLIENT ======================
+    window.simulateScanCard = function() {
+      if (customerCard) return;
+      const cards = [
+        {name: "Lucas DUPONT", type: "percent", value: 20},
+        {name: "Emma MARTIN",  type: "amount",  value: 10}
+      ];
+      customerCard = cards[Math.floor(Math.random()*cards.length)];
+
+      scanBtn.style.display = "none";
+      activeCard.style.display = "flex";
+      cardOwner.textContent = customerCard.name;
+      cardInfo.textContent = customerCard.type === "percent"
+        ? `− ${customerCard.value}%`
+        : `${customerCard.value.toFixed(2)} € restant`;
+
+      updateTotal();
+    };
+
+    window.removeCustomerCard = function() {
+      customerCard = null;
+      scanBtn.style.display = "block";
+      activeCard.style.display = "none";
+      updateTotal();
+    };
+
+    // ====================== TOTAL ======================
+    function calculateTotal() {
+      let subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+      if (!customerCard) return subtotal;
+
+      if (customerCard.type === "percent") {
+        return subtotal * (1 - customerCard.value / 100);
+      } else {
+        return Math.max(0, subtotal - customerCard.value);
+      }
+    }
+
+    function updateTotal() {
+      const total = calculateTotal();
+      grandTotalEl.textContent = total.toFixed(2) + " €";
+
+      // Mise à jour de l'état du bouton payer
+      updatePayButtonState();
+
+      // Recalcul du rendu si paiement espèces déjà choisi
+      if (paymentMethod === "cash") updateChange();
+    }
+
+    // ====================== PAIEMENT : SÉLECTION DU MODE ======================
+    window.selectPayment = function(method) {
+      if (cart.length === 0) {
+        showToast("Le panier est vide", true);
+        return;
+      }
+
+      paymentMethod = method;
+
+      // Reset visuel
+      pmCard.classList.toggle("selected", method === "card");
+      pmCash.classList.toggle("selected", method === "cash");
+
+      cashZone.classList.toggle("visible", method === "cash");
+      cardMsg.classList.toggle("visible", method === "card");
+
+      if (method === "cash") {
+        cashReceivedInput.value = "";
+        cashReceived = 0;
+        changeDisplay.style.display = "none";
+        setTimeout(() => cashReceivedInput.focus(), 100);
+      } else {
+        cashReceivedInput.value = "";
+        cashReceived = 0;
+      }
+
+      updatePayButtonState();
+    };
+
+    window.setCash = function(amount) {
+      cashReceived = amount;
+      cashReceivedInput.value = amount.toFixed(2);
+      updateChange();
+    };
+
+    window.setExactCash = function() {
+      const total = calculateTotal();
+      cashReceived = total;
+      cashReceivedInput.value = total.toFixed(2);
+      updateChange();
+    };
+
+    window.updateChange = function() {
+      const total = calculateTotal();
+      cashReceived = parseFloat(cashReceivedInput.value) || 0;
+
+      if (cashReceivedInput.value === "" || cashReceived === 0) {
+        changeDisplay.style.display = "none";
+        updatePayButtonState();
+        return;
+      }
+
+      changeDisplay.style.display = "block";
+      const change = cashReceived - total;
+
+      if (change < 0) {
+        changeDisplay.classList.add("error");
+        changeAmount.textContent = "Manque " + Math.abs(change).toFixed(2) + " €";
+      } else {
+        changeDisplay.classList.remove("error");
+        changeAmount.textContent = change.toFixed(2) + " €";
+      }
+
+      updatePayButtonState();
+    };
+
+    function updatePayButtonState() {
+      const total = calculateTotal();
+
+      if (cart.length === 0) {
+        payButton.disabled = true;
+        return;
+      }
+
+      if (!paymentMethod) {
+        payButton.disabled = true;
+        return;
+      }
+
+      if (paymentMethod === "cash") {
+        // En espèces : il faut avoir assez reçu
+        payButton.disabled = cashReceived < total;
+      } else {
+        // Carte : toujours OK
+        payButton.disabled = false;
+      }
+    }
+
+    // ====================== VALIDATION DU PAIEMENT ======================
+    window.validateAndPay = function() {
+      if (cart.length === 0) return;
+      if (!paymentMethod) {
+        showToast("Sélectionnez un mode de paiement", true);
+        return;
+      }
+
+      const total = calculateTotal();
+
+      if (paymentMethod === "cash" && cashReceived < total) {
+        showToast("Montant en espèces insuffisant", true);
+        return;
+      }
+
+      // === Mise à jour carte à solde (simulation locale) ===
+      if (customerCard && customerCard.type === "amount") {
+        const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+        const used = Math.min(subtotal, customerCard.value);
+        customerCard.value -= used;
+        if (customerCard.value <= 0) {
+          removeCustomerCard();
+        } else {
+          cardInfo.textContent = `${customerCard.value.toFixed(2)} € restant`;
+        }
+      }
+
+      // === Enregistrement local ===
+      const ticket = {};
+      cart.forEach(item => { ticket[item.id] = item.qty; });
+      ticket.n = cashierName;
+      ticket.p = parseFloat(total.toFixed(2));
+      ticket.payment = paymentMethod;
+      ticket.cashReceived = paymentMethod === "cash" ? cashReceived : null;
+      ticket.change = paymentMethod === "cash" ? cashReceived - total : null;
+      if (customerCard) ticket.c = customerCard.name;
+
+      const orderNum = orderCounter;
+      commandHistory.push({
+        num: orderNum,
+        ticket,
+        date: new Date().toISOString()
+      });
+      console.log("Commande enregistrée (démo locale) :", commandHistory[commandHistory.length - 1]);
+
+      // === Snapshot avant reset pour le ticket ===
+      const snapshot = {
+        num: orderNum,
+        items: cart.map(i => ({...i})),
+        subtotal: cart.reduce((s, i) => s + i.price * i.qty, 0),
+        total: total,
+        method: paymentMethod,
+        cashReceived: paymentMethod === "cash" ? cashReceived : null,
+        change: paymentMethod === "cash" ? cashReceived - total : null,
+        card: customerCard ? { ...customerCard } : null
+      };
+
+      // === Mise à jour des stocks ===
+      cart.forEach(item => {
+        const prod = inventory.find(p => p.id === item.id);
+        if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
+      });
+
+      // === Reset panier & paiement ===
+      cart = [];
+      orderCounter++;
+      orderNumEl.textContent = orderCounter;
+      paymentMethod = null;
+      cashReceived = 0;
+
+      // Reset UI paiement
+      pmCard.classList.remove("selected");
+      pmCash.classList.remove("selected");
+      cashZone.classList.remove("visible");
+      cardMsg.classList.remove("visible");
+      cashReceivedInput.value = "";
+      changeDisplay.style.display = "none";
+
+      renderCart();
+      loadProducts();
+      updateTotal();
+      removeCustomerCard();
+
+      // === Ticket visuel ===
+      showTicketModal(snapshot);
+    };
+
+    // ====================== TICKET MODAL ======================
+    function showTicketModal(snap) {
+      const methodLabel = snap.method === "card" ? "💳 Carte bancaire" : "💵 Espèces";
+
+      let paymentBlock = "";
+      if (snap.method === "cash") {
+        paymentBlock = `
+          <div class="payment-info">
+            <div><span class="lbl">Montant reçu</span><span class="val">${snap.cashReceived.toFixed(2)} €</span></div>
+            <div><span class="lbl">À rendre</span><span class="val change">${snap.change.toFixed(2)} €</span></div>
+          </div>
+        `;
+      } else {
+        paymentBlock = `
+          <div class="payment-info">
+            <div><span class="lbl">Paiement</span><span class="val">Carte bancaire validé ✓</span></div>
+          </div>
+        `;
+      }
+
+      const itemsHtml = snap.items.map(i => `
+        <div class="ticket-line">
+          <span>${i.name} × ${i.qty}</span>
+          <span class="val">${(i.price * i.qty).toFixed(2)} €</span>
+        </div>
+      `).join("");
+
+      const cardHtml = snap.card ? `
+        <div class="ticket-line">
+          <span class="lbl">Carte client (${snap.card.name})</span>
+          <span class="val">${snap.card.type === "percent" ? "−" + snap.card.value + "%" : snap.card.value.toFixed(2) + " €"}</span>
+        </div>
+      ` : "";
+
+      document.getElementById("modal-content").innerHTML = `
+        <h2>✅ Commande payée</h2>
+        <div style="text-align:center;color:var(--gray);margin-bottom:16px;">Commande n° ${snap.num}</div>
+        ${itemsHtml}
+        ${cardHtml}
+        <div class="ticket-line total">
+          <span>Total</span>
+          <span>${snap.total.toFixed(2)} €</span>
+        </div>
+        ${paymentBlock}
+        <div style="text-align:center;color:var(--gray);font-size:0.9rem;margin-top:12px;">${methodLabel}</div>
+        <button onclick="closeTicketModal()">Fermer</button>
+      `;
+      document.getElementById("modal-overlay").classList.add("visible");
+    }
+
+    window.closeTicketModal = function() {
+      document.getElementById("modal-overlay").classList.remove("visible");
+    };
+
+    // ====================== TOAST ======================
+    let toastTimer = null;
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.toggle("error", isError);
+      toast.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("visible"), 2800);
+    }
+  </script>
+</body>
+</html>
