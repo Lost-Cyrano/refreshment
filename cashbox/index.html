@@ -170,28 +170,6 @@
     .pay-btn:disabled { background: #9ca3af; cursor: not-allowed; }
     .pay-btn:not(:disabled):hover { background: #16a34a; transform: translateY(-1px); }
 
-    /* Toast : apparaît en haut et disparaît après quelques secondes */
-    #toast {
-      position: fixed;
-      top: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-120%);
-      background: var(--success);
-      color: white;
-      padding: 16px 28px;
-      border-radius: 12px;
-      font-weight: 600;
-      font-size: 1.05rem;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-      transition: transform 0.35s cubic-bezier(0.68, -0.55, 0.27, 1.55);
-      z-index: 9999;
-      max-width: 90vw;
-      text-align: center;
-      pointer-events: none;
-    }
-    #toast.visible { transform: translateX(-50%) translateY(0); }
-    #toast.error { background: var(--danger); }
-
     /* Modal ticket */
     #modal-overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,0.55);
@@ -199,7 +177,7 @@
     }
     #modal-overlay.visible { display: flex; }
     .modal {
-      background: white; border-radius: 16px; padding: 28px; max-width: 520px; width: 100%;
+      background: white; border-radius: 16px; padding: 28px; max-width: 560px; width: 100%;
       max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px rgba(0,0,0,0.25);
       animation: popIn 0.25s ease-out;
     }
@@ -211,29 +189,30 @@
     .modal .ticket-line .val { font-weight: 600; }
     .modal .payment-info { background: #f0fdf4; border-radius: 10px; padding: 14px; margin: 16px 0; }
     .modal .payment-info div { display: flex; justify-content: space-between; padding: 4px 0; }
-    .modal .payment-info .change { color: var(--primary-dark); font-weight: 800; font-size: 1.15rem; }
     .modal button {
       width: 100%; padding: 14px; border: none; border-radius: 10px; background: var(--primary);
       color: white; font-size: 1.1rem; font-weight: 600; cursor: pointer; margin-top: 8px;
     }
     .modal button:hover { background: var(--primary-dark); }
 
-    /* ============ DÉTAIL TRANSACTION (dans le ticket) ============ */
+    /* ============ DÉTAIL TRANSACTION MONNAIE ============ */
     .tx-section {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 12px;
-      padding: 14px;
+      padding: 16px;
       margin-top: 16px;
     }
     .tx-section-title {
       font-weight: 700;
       color: #163a5c;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       font-size: 1rem;
       display: flex;
       align-items: center;
       gap: 8px;
+      border-bottom: 2px dashed #cfe0f0;
+      padding-bottom: 10px;
     }
     .tx-detail-block {
       display: flex;
@@ -268,15 +247,6 @@
       font-style: italic;
       font-size: 0.85rem;
     }
-    .tx-raison {
-      background: #fff0f0;
-      border-radius: 10px;
-      padding: 8px 12px;
-      margin-top: 8px;
-      color: #8a2e2e;
-      font-size: 0.85rem;
-      font-weight: 500;
-    }
     .tx-separator {
       border: none;
       border-top: 2px dashed #e5e7eb;
@@ -308,6 +278,13 @@
       padding: 1px 8px;
       font-size: 0.75rem;
       font-weight: 700;
+    }
+    .tx-subtotal {
+      font-size: 0.85rem;
+      color: #537692;
+      font-weight: 600;
+      margin-top: 2px;
+      padding-left: 80px;
     }
 
     /* Iframe modal */
@@ -502,9 +479,6 @@
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast"></div>
-
   <!-- Modal ticket -->
   <div id="modal-overlay">
     <div class="modal" id="modal-content"></div>
@@ -551,7 +525,6 @@
       { label: '1 cent',  short: '1c',  value: 1,  type: 'piece', id: '1cc',  cls: 'piece-1e'  }
     ];
 
-    // Stock initial de la caisse (pour le rendu de monnaie)
     const DEFAULT_CAISSE = {
       '50e': 4, '20e': 6, '10e': 10, '5e': 10,
       '2e': 20, '1e': 20,
@@ -561,7 +534,7 @@
     const CASH_PAYMENT_URL = './cash-payment.html';
     const PRODUCTS_URL = '/products/list.json';
 
-    // ====================== ÉTAT GLOBAL (en mémoire) ======================
+    // ====================== ÉTAT GLOBAL ======================
     let inventory = [];
     let cart = [];
     let customerCard = null;
@@ -569,8 +542,7 @@
     let orderCounter = 1;
     let commandHistory = [];
 
-    // Paiement
-    let paymentMethod = null;   // 'card' | 'cash' | null
+    let paymentMethod = null;
     let cashStock = { ...DEFAULT_CAISSE };
     let pendingCashSnapshot = null;
 
@@ -735,7 +707,6 @@
     // ====================== CARTE CLIENT (réduction uniquement) ======================
     window.simulateScanCard = function() {
       if (customerCard) return;
-      // Uniquement des cartes de réduction (-20%)
       const cards = [
         {name: "Lucas DUPONT", type: "percent", value: 20},
         {name: "Emma MARTIN",  type: "percent", value: 20},
@@ -762,8 +733,6 @@
     function calculateTotal() {
       let subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
       if (!customerCard) return subtotal;
-
-      // Carte de réduction uniquement (-20%)
       return subtotal * (1 - customerCard.value / 100);
     }
 
@@ -775,10 +744,7 @@
 
     // ====================== PAIEMENT : SÉLECTION DU MODE ======================
     window.selectPayment = function(method) {
-      if (cart.length === 0) {
-        showToast("Le panier est vide", true);
-        return;
-      }
+      if (cart.length === 0) return;
 
       paymentMethod = method;
 
@@ -804,16 +770,12 @@
     // ====================== VALIDATION DU PAIEMENT ======================
     window.validateAndPay = function() {
       if (cart.length === 0) return;
-      if (!paymentMethod) {
-        showToast("Sélectionnez un mode de paiement", true);
-        return;
-      }
+      if (!paymentMethod) return;
 
       const total = calculateTotal();
 
       // === Paiement par carte : traitement direct ===
       if (paymentMethod === "card") {
-        // Enregistrement local
         const ticket = {};
         cart.forEach(item => { ticket[item.id] = item.qty; });
         ticket.n = cashierName;
@@ -838,7 +800,6 @@
           cashTransaction: null
         };
 
-        // Mise à jour des stocks
         cart.forEach(item => {
           const prod = inventory.find(p => p.id === item.id);
           if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
@@ -883,7 +844,6 @@
     // ====================== INTÉGRATION PAIEMENT ESPÈCES ======================
     function openCashPaymentModal(totalEuro) {
       const amountCentimes = Math.round(totalEuro * 100);
-
       cashIframe.src = CASH_PAYMENT_URL + '?t=' + Date.now();
       cashModalOverlay.classList.add('visible');
 
@@ -908,7 +868,7 @@
     closeCashModalBtn.addEventListener('click', function() {
       if (cashModalOverlay.classList.contains('visible')) {
         closeCashPaymentModal();
-        showToast("Paiement en espèces interrompu", true);
+        pendingCashSnapshot = null;
       }
     });
 
@@ -931,7 +891,6 @@
         if (tx.statut === 'succes') {
           finalizeCashSuccess(tx);
         } else {
-          showToast("Paiement en espèces annulé", true);
           closeCashPaymentModal();
           pendingCashSnapshot = null;
         }
@@ -939,10 +898,7 @@
 
       if (data.type === 'CASH_PAYMENT_CLOSE') {
         closeCashPaymentModal();
-        if (pendingCashSnapshot) {
-          showToast("Paiement en espèces abandonné", true);
-          pendingCashSnapshot = null;
-        }
+        pendingCashSnapshot = null;
       }
     });
 
@@ -955,7 +911,6 @@
 
       const snapshot = pendingCashSnapshot;
 
-      // Enregistrement local de la commande
       const ticket = {};
       snapshot.items.forEach(item => { ticket[item.id] = item.qty; });
       ticket.n = cashierName;
@@ -971,7 +926,6 @@
         cashTransaction: tx
       });
 
-      // Mise à jour des stocks produits
       snapshot.items.forEach(item => {
         const prod = inventory.find(p => p.id === item.id);
         if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
@@ -1016,6 +970,13 @@
       return parts.length > 0 ? parts.join('') : '<span class="tx-empty-note">Caisse vide</span>';
     }
 
+    function computeTotal(counts) {
+      return Object.entries(counts || {}).reduce((s, [id, c]) => {
+        const d = DENOMINATIONS.find(x => x.id === id);
+        return s + (d ? d.value * c : 0);
+      }, 0);
+    }
+
     // ====================== TICKET MODAL ======================
     function showTicketModal(snap) {
       const methodLabel = snap.method === "card" ? "💳 Carte bancaire" : "💵 Espèces";
@@ -1034,22 +995,6 @@
         </div>
       ` : "";
 
-      // Bloc paiement : toujours afficher "Paiement ... validé ✓"
-      let paymentBlock = "";
-      if (snap.method === "card") {
-        paymentBlock = `
-          <div class="payment-info">
-            <div><span class="lbl">Paiement</span><span class="val">Carte bancaire validé ✓</span></div>
-          </div>
-        `;
-      } else {
-        paymentBlock = `
-          <div class="payment-info">
-            <div><span class="lbl">Paiement</span><span class="val">Espèces validé ✓</span></div>
-          </div>
-        `;
-      }
-
       // === Détail complet de la transaction espèces ===
       let cashTransactionHtml = "";
       if (snap.method === "cash" && snap.cashTransaction) {
@@ -1057,14 +1002,8 @@
         const paidChips = renderChips(tx.paiementClient);
         const hasChange = Object.values(tx.monnaieRendue || {}).some(c => c > 0);
         const changeChips = renderChips(tx.monnaieRendue);
-        const totalPaye = Object.entries(tx.paiementClient || {}).reduce((s, [id, c]) => {
-          const d = DENOMINATIONS.find(x => x.id === id);
-          return s + (d ? d.value * c : 0);
-        }, 0);
-        const totalRendu = Object.entries(tx.monnaieRendue || {}).reduce((s, [id, c]) => {
-          const d = DENOMINATIONS.find(x => x.id === id);
-          return s + (d ? d.value * c : 0);
-        }, 0);
+        const totalPaye = computeTotal(tx.paiementClient);
+        const totalRendu = computeTotal(tx.monnaieRendue);
 
         cashTransactionHtml = `
           <div class="tx-section">
@@ -1074,29 +1013,20 @@
               <span class="tx-detail-label">Payé :</span>
               ${paidChips || '<span class="tx-empty-note">—</span>'}
             </div>
-            <div class="tx-detail-block" style="margin-top:2px;">
-              <span class="tx-detail-label"></span>
-              <span style="font-size:0.85rem;color:#537692;font-weight:600;">Total donné : ${(totalPaye/100).toFixed(2)} €</span>
-            </div>
+            <div class="tx-subtotal">Total donné : ${(totalPaye/100).toFixed(2)} €</div>
 
-            <div class="tx-detail-block" style="margin-top:10px;">
+            <div class="tx-detail-block" style="margin-top:12px;">
               <span class="tx-detail-label">Rendu :</span>
               ${hasChange ? changeChips : '<span class="tx-empty-note">Aucune monnaie à rendre (paiement exact)</span>'}
             </div>
-            ${hasChange ? `
-            <div class="tx-detail-block" style="margin-top:2px;">
-              <span class="tx-detail-label"></span>
-              <span style="font-size:0.85rem;color:#537692;font-weight:600;">Total rendu : ${(totalRendu/100).toFixed(2)} €</span>
-            </div>` : ''}
-
-            ${tx.details && tx.details.raison ? `<div class="tx-raison">⚠️ ${tx.details.raison}</div>` : ''}
+            ${hasChange ? `<div class="tx-subtotal">Total rendu : ${(totalRendu/100).toFixed(2)} €</div>` : ''}
 
             <hr class="tx-separator">
 
-            <div style="font-weight:700;color:#163a5c;font-size:0.92rem;margin-bottom:6px;">🏦 État de la caisse initiale</div>
+            <div style="font-weight:700;color:#163a5c;font-size:0.92rem;margin-bottom:4px;">🏦 Caisse avant la transaction</div>
             <div class="tx-caisse-grid">${renderCaisseGrid(tx.caisseInitiale)}</div>
 
-            <div style="font-weight:700;color:#163a5c;font-size:0.92rem;margin:14px 0 6px 0;">🏦 État de la caisse finale</div>
+            <div style="font-weight:700;color:#163a5c;font-size:0.92rem;margin:14px 0 4px 0;">🏦 Caisse après la transaction</div>
             <div class="tx-caisse-grid">${renderCaisseGrid(tx.caisseFinale)}</div>
           </div>
         `;
@@ -1111,9 +1041,8 @@
           <span>Total</span>
           <span>${snap.total.toFixed(2)} €</span>
         </div>
-        ${paymentBlock}
-        ${cashTransactionHtml}
         <div style="text-align:center;color:var(--gray);font-size:0.9rem;margin-top:12px;">${methodLabel}</div>
+        ${cashTransactionHtml}
         <button onclick="closeTicketModal()">Fermer</button>
       `;
       document.getElementById("modal-overlay").classList.add("visible");
@@ -1123,18 +1052,9 @@
       document.getElementById("modal-overlay").classList.remove("visible");
     };
 
-    // ====================== TOAST ======================
-    let toastTimer = null;
-    function showToast(msg, isError = false) {
-      const toast = document.getElementById("toast");
-      toast.textContent = msg;
-      toast.classList.toggle("error", isError);
-      toast.classList.add("visible");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.remove("visible");
-      }, 2800);
-    }
+    // ====================== INITIALISATION ======================
+    // Pas de toast. Les erreurs éventuelles sont gérées silencieusement
+    // ou par l'affichage du message dans la grille produits.
   </script>
 </body>
 </html>
