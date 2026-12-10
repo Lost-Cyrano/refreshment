@@ -88,7 +88,6 @@
     .total-row { background: #dbeafe; padding: 16px; border-radius: 10px; margin: 12px 0; text-align: center; }
     .grand-total { font-size: 2.8rem; font-weight: 800; color: var(--primary-dark); }
 
-    /* ============ SECTION PAIEMENT ============ */
     .payment-section { margin: 12px 0; }
 
     .payment-methods {
@@ -150,7 +149,6 @@
     .pay-btn:disabled { background: #9ca3af; cursor: not-allowed; }
     .pay-btn:not(:disabled):hover { background: #16a34a; transform: translateY(-1px); }
 
-    /* Modal ticket */
     #modal-overlay {
       position: fixed; inset: 0; background: rgba(0,0,0,0.55);
       display: none; align-items: center; justify-content: center; z-index: 9000; padding: 20px;
@@ -173,7 +171,6 @@
     }
     .modal button:hover { background: var(--primary-dark); }
 
-    /* ============ DÉTAIL TRANSACTION MONNAIE ============ */
     .tx-section {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -244,7 +241,6 @@
     .tx-caisse-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .tx-separator { border: none; border-top: 2px dashed #e5e7eb; margin: 16px 0; }
 
-    /* Mini-badges monnaie */
     .mini-badge {
       display: inline-flex;
       align-items: center;
@@ -271,7 +267,6 @@
     .mini-badge.piece-2e   { background: radial-gradient(circle at 35% 35%, #d8b878, #a8862a); color: #4a3000; border: 1.5px solid #a8862a; }
     .mini-badge.piece-1e   { background: radial-gradient(circle at 35% 35%, #d8b878, #a8862a); color: #4a3000; border: 1.5px solid #a8862a; }
 
-    /* Iframe modal */
     .modal-overlay-iframe {
       position: fixed; inset: 0; background: rgba(10, 25, 40, 0.7);
       backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
@@ -313,7 +308,6 @@
     </header>
 
     <div class="main-content">
-      <!-- Stock -->
       <div class="left-panel">
         <div class="section-header">Stock</div>
         <div id="search-container">
@@ -322,7 +316,6 @@
         <div id="products-grid"></div>
       </div>
 
-      <!-- Panier -->
       <div class="right-panel">
         <div id="cart-header">
           <div id="cart-title">Panier Actuel</div>
@@ -373,12 +366,10 @@
     </div>
   </div>
 
-  <!-- Modal ticket -->
   <div id="modal-overlay">
     <div class="modal" id="modal-content"></div>
   </div>
 
-  <!-- Modal iframe paiement espèces -->
   <div class="modal-overlay-iframe" id="cash-modal-overlay">
     <div class="modal-iframe-container">
       <div class="modal-iframe-header">
@@ -390,9 +381,6 @@
   </div>
 
 <script type="module">
-  // ============================================================
-  // IMPORTS FIREBASE
-  // ============================================================
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
   import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
   import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
@@ -413,9 +401,6 @@
 
   const API_BASE = "https://refreshment-nu.vercel.app";
 
-  // ============================================================
-  // DÉNOMINATIONS MONNAIE
-  // ============================================================
   const DENOMINATIONS = [
     { label: '50 €', short: '50€', value: 5000, type: 'billet', id: '50e', cls: 'billet-500e' },
     { label: '20 €', short: '20€', value: 2000, type: 'billet', id: '20e', cls: 'billet-200e' },
@@ -439,9 +424,6 @@
 
   const CASH_PAYMENT_URL = './cash-payment.html';
 
-  // ============================================================
-  // ÉTAT GLOBAL
-  // ============================================================
   let inventory = [];
   let cart = [];
   let customerCard = null;
@@ -452,7 +434,6 @@
   let cashStock = JSON.parse(JSON.stringify(DEFAULT_CAISSE));
   let pendingCashSnapshot = null;
 
-  // DOM
   const productsGrid = document.getElementById("products-grid");
   const cartContainer = document.getElementById("cart-items-container");
   const grandTotalEl = document.getElementById("grand-total");
@@ -471,15 +452,11 @@
   const cashIframe = document.getElementById("cash-payment-iframe");
   const closeCashModalBtn = document.getElementById("close-cash-modal");
 
-  // ============================================================
-  // AUTHENTIFICATION
-  // ============================================================
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
       window.location.replace("/login.html?redirect=" + encodeURIComponent(window.location.href));
       return;
     }
-
     try {
       const snap = await getDoc(doc(db, 'users', user.uid));
       if (!snap.exists() || snap.data().status !== 'active') {
@@ -495,9 +472,6 @@
     }
   });
 
-  // ============================================================
-  // INIT
-  // ============================================================
   async function initApp() {
     orderNumEl.textContent = orderCounter;
     const loaded = await loadProductsFromJSON();
@@ -506,6 +480,7 @@
       return;
     }
     await loadStocksFromAPI();
+    await loadCashStockFromAPI(); // Chargement du stock de monnaie
     loadProducts();
     updateTotal();
     searchInput.addEventListener("input", e => loadProducts(e.target.value));
@@ -513,7 +488,7 @@
 
   async function loadProductsFromJSON() {
     try {
-      const res = await fetch("/products/list.json");
+      const res = await fetch("/products/list.json"); // CORRIGÉ
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       inventory = data.map((item) => ({
@@ -548,8 +523,29 @@
   }
 
   // ============================================================
-  // AFFICHAGE PRODUITS
+  // CHARGEMENT DU STOCK DE MONNAIE DEPUIS FIREBASE
   // ============================================================
+  async function loadCashStockFromAPI() {
+    try {
+      const res = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ action: 'get-cash-stock' })
+      });
+      const data = await res.json();
+      if (data.success && data.cashStock) {
+        // On fusionne avec les dénominations par défaut au cas où certaines manqueraient
+        for (let d of DENOMINATIONS) {
+          cashStock[d.id] = data.cashStock[d.id] !== undefined ? Number(data.cashStock[d.id]) : DEFAULT_CAISSE[d.id];
+        }
+        console.log("Stock de monnaie chargé depuis Firebase :", cashStock);
+      }
+    } catch (err) {
+      console.error("Impossible de charger le stock de monnaie, utilisation des valeurs par défaut", err);
+      cashStock = JSON.parse(JSON.stringify(DEFAULT_CAISSE));
+    }
+  }
+
   function loadProducts(filter = "") {
     productsGrid.innerHTML = "";
     const term = filter.toLowerCase();
@@ -572,9 +568,6 @@
     });
   }
 
-  // ============================================================
-  // PANIER
-  // ============================================================
   function addToCart(product) {
     let item = cart.find(i => i.id === product.id);
     if (item) {
@@ -639,9 +632,6 @@
     });
   }
 
-  // ============================================================
-  // CARTE CLIENT (réduction -20% simulée)
-  // ============================================================
   window.simulateScanCard = function() {
     if (customerCard) return;
     const cards = [
@@ -666,9 +656,6 @@
     updateTotal();
   };
 
-  // ============================================================
-  // TOTAL
-  // ============================================================
   function calculateTotal() {
     let subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
     if (!customerCard) return subtotal;
@@ -696,9 +683,6 @@
     payButton.disabled = false;
   }
 
-  // ============================================================
-  // VALIDATION
-  // ============================================================
   window.validateAndPay = async function() {
     if (cart.length === 0) return;
     if (!paymentMethod) return;
@@ -707,7 +691,6 @@
     const orderRef = 'MDL-' + Date.now();
 
     if (paymentMethod === "card") {
-      // --- Paiement carte simulé ---
       await saveOrderToFirebase(orderRef);
       showTicketModal({
         num: orderCounter,
@@ -723,7 +706,6 @@
     }
 
     if (paymentMethod === "cash") {
-      // --- Paiement espèces (iframe) ---
       pendingCashSnapshot = {
         num: orderCounter,
         orderRef: orderRef,
@@ -736,9 +718,6 @@
     }
   };
 
-  // ============================================================
-  // SAUVEGARDE FIREBASE (STOCKS + COMMANDE)
-  // ============================================================
   async function saveOrderToFirebase(orderRef) {
     const orderItems = cart.map(item => ({
       firebaseLink: item.id,
@@ -756,11 +735,8 @@
         })
       });
 
-      if (!res.ok) {
-        throw new Error("Erreur lors de l'enregistrement de la commande.");
-      }
+      if (!res.ok) throw new Error("Erreur lors de l'enregistrement de la commande.");
 
-      // Stockage pour success.html
       localStorage.setItem('current_order_cart', JSON.stringify(cart));
       localStorage.setItem('current_order_ref', orderRef);
       localStorage.setItem('current_order_total', calculateTotal().toFixed(2));
@@ -775,9 +751,6 @@
     }
   }
 
-  // ============================================================
-  // RESET
-  // ============================================================
   function resetAfterPayment() {
     cart = [];
     orderCounter++;
@@ -792,9 +765,6 @@
     removeCustomerCard();
   }
 
-  // ============================================================
-  // IFRAME PAIEMENT ESPÈCES
-  // ============================================================
   function openCashPaymentModal(totalEuro) {
     const amountCentimes = Math.round(totalEuro * 100);
     cashIframe.src = CASH_PAYMENT_URL + '?t=' + Date.now();
@@ -823,9 +793,6 @@
     }
   });
 
-  // ============================================================
-  // MESSAGES IFRAME
-  // ============================================================
   window.addEventListener('message', async function(event) {
     const data = event.data;
     if (!data || typeof data !== 'object') return;
@@ -835,10 +802,13 @@
       if (!tx || !tx.statut) return;
 
       if (tx.caisseFinale) {
+        // On met à jour le stock local
         cashStock = {};
         for (let d of DENOMINATIONS) {
           cashStock[d.id] = Number(tx.caisseFinale[d.id]) || 0;
         }
+        // On sauvegarde dans Firebase
+        await saveCashStockToAPI();
       }
 
       if (tx.statut === 'succes') {
@@ -856,8 +826,29 @@
   });
 
   // ============================================================
-  // FINALISATION ESPÈCES
+  // SAUVEGARDE DU STOCK DE MONNAIE DANS FIREBASE
   // ============================================================
+  async function saveCashStockToAPI() {
+    try {
+      const res = await fetch(`${API_BASE}/api/orders`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ 
+          action: 'update-cash-stock', 
+          cashStock: cashStock
+        })
+      });
+      const data = await res.json();
+      if (!data.success) {
+        console.error("Erreur sauvegarde stock monnaie :", data.error);
+      } else {
+        console.log("Stock de monnaie sauvegardé dans Firebase.");
+      }
+    } catch (err) {
+      console.error("Erreur réseau sauvegarde stock monnaie :", err);
+    }
+  }
+
   async function finalizeCashSuccess(tx) {
     if (!pendingCashSnapshot) { closeCashPaymentModal(); return; }
 
@@ -865,10 +856,8 @@
     snapshot.cashTransaction = tx;
     snapshot.method = 'cash';
 
-    // Enregistrement de la commande (décrémente les stocks)
     await saveOrderToFirebase(snapshot.orderRef);
 
-    // Historique
     const ticket = {};
     snapshot.items.forEach(item => { ticket[item.id] = item.qty; });
     ticket.n = currentCashier;
@@ -889,9 +878,6 @@
     resetAfterPayment();
   }
 
-  // ============================================================
-  // HELPERS
-  // ============================================================
   function badgeFor(id) {
     const d = DENOMINATIONS.find(x => x.id === id);
     if (!d) return '';
@@ -929,9 +915,6 @@
     return result;
   }
 
-  // ============================================================
-  // TICKET MODAL
-  // ============================================================
   function showTicketModal(snap) {
     const methodLabel = snap.method === "card" ? "💳 Carte bancaire" : "💵 Espèces";
 
