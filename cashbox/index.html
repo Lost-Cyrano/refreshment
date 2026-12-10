@@ -502,7 +502,7 @@
     orderNumEl.textContent = orderCounter;
     const loaded = await loadProductsFromJSON();
     if (!loaded) {
-      productsGrid.innerHTML = '<div style="text-align:center; padding:40px; color:#ef4444;">Impossible de charger ./products/list.json</div>';
+      productsGrid.innerHTML = '<div style="text-align:center; padding:40px; color:#ef4444;">Impossible de charger /products/list.json</div>';
       return;
     }
     await loadStocksFromAPI();
@@ -513,7 +513,7 @@
 
   async function loadProductsFromJSON() {
     try {
-      const res = await fetch("./products/list.json");
+      const res = await fetch("/products/list.json");
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       inventory = data.map((item) => ({
