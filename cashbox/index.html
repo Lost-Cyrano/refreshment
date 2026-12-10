@@ -484,7 +484,7 @@
 
     async function loadProductsFromJSON() {
       try {
-        const res = await fetch("./products/list.json");
+        const res = await fetch("/products/list.json");
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
 
