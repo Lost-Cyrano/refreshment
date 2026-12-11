@@ -1,7 +1,7 @@
 [
   {
     "name":"Pain au chocolat",
-    "price": 1,
+    "price": 1.2,
     "image": "/products/images/pain-chocolat.jpeg",
     "firebase-link": "0",
     "stock": 20
